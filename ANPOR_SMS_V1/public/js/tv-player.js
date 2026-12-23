@@ -71,10 +71,8 @@
 
     function seekLive(media, track) {
         if (!media || media.tagName !== 'VIDEO') return;
-        var sample = liveSample;
         function seek() {
-            if (!sample || liveSample !== sample || sample.version !== version) return;
-            var target = track.position + (track.paused ? 0 : (sample.age_seconds || 0) + (Date.now() - liveSampleAt) / 1000);
+            var target = track.position + (track.paused ? 0 : (liveSample.age_seconds || 0) + (Date.now() - liveSampleAt) / 1000);
             if (isFinite(media.duration) && media.duration > 0) target = Math.min(target, media.duration - 0.05);
             if (Math.abs((media.currentTime || 0) - target) > 0.75) {
                 try { media.currentTime = Math.max(0, target); } catch (error) {}
@@ -89,14 +87,12 @@
     function followLive() {
         if (!preview || !boot.liveStateUrl) return;
         var hasLive = liveSample && liveSample.version === version && liveSample.status === 'playing';
-        if (stage) stage.style.visibility = hasLive ? 'visible' : 'hidden';
+        if (stage) stage.style.visibility = 'visible';
         if (!hasLive) {
-            clearSlideTimer();
-            stageVideo.pause();
-            if (layoutBoard) {
-                Array.prototype.forEach.call(layoutBoard.querySelectorAll('video'), function (video) { video.pause(); });
+            if (!playing && items.length) {
+                playing = true;
+                playCurrent();
             }
-            playing = false;
             return;
         }
         if (layoutBoard && !layoutBoard.hidden) {
@@ -241,22 +237,6 @@
 
     var cacheQueue = [];
     var cacheInProgress = false;
-    var cacheTimer = null;
-
-    function scheduleCache(delay) {
-        clearTimeout(cacheTimer);
-        if (!cacheQueue.length || standby) return;
-        cacheTimer = setTimeout(function () {
-            cacheTimer = null;
-            processCacheQueue();
-        }, delay);
-    }
-
-    function stopCacheQueue() {
-        clearTimeout(cacheTimer);
-        cacheTimer = null;
-        cacheQueue = [];
-    }
 
     function processCacheQueue() {
         if (cacheInProgress || !cacheQueue.length) return;
@@ -272,7 +252,7 @@
                     blobUrlMap[nextItem.url] = URL.createObjectURL(existingBlob);
                 }
                 cacheInProgress = false;
-                scheduleCache(500);
+                setTimeout(processCacheQueue, 500);
                 return;
             }
             downloadMediaBlob(nextItem.url, nextItem.type, function (downloadedBlob) {
@@ -283,7 +263,7 @@
                     }
                 }
                 cacheInProgress = false;
-                scheduleCache(500);
+                setTimeout(processCacheQueue, 500);
             });
         });
     }
@@ -296,7 +276,7 @@
                 cacheQueue.push(it);
             }
         });
-        scheduleCache(1500);
+        setTimeout(processCacheQueue, 1500);
     }
 
     function pruneUnusedMedia(activeUrls) {
@@ -636,7 +616,6 @@
     function enterStandby(payload) {
         standby = true;
         playing = false;
-        stopCacheQueue();
         clearSlideTimer();
         clearStopTimer();
         clearLayoutBoard();
@@ -665,9 +644,6 @@
 
     function applyPayload(payload, restart) {
         if (!payload || payload.playback === 'disabled') {
-            if (payload && payload.version) version = payload.version;
-            playlistId = null;
-            items = [];
             standby = false;
             clearSlideTimer();
             clearLayoutBoard();
@@ -692,9 +668,6 @@
             clearSlideTimer();
             clearStopTimer();
             clearCache();
-            version = payload.version || version;
-            playlistId = null;
-            items = [];
             showMessage('No content assigned.');
             playing = false;
             return;
@@ -740,8 +713,13 @@
         if (restart || !samePlaylist || itemsChanged || index >= items.length) {
             index = 0;
             if (preview && boot.liveStateUrl) {
-                playing = false;
-                followLive();
+                if (liveSample && liveSample.version === version && liveSample.status === 'playing') {
+                    playing = false;
+                    followLive();
+                } else {
+                    playing = true;
+                    playCurrent();
+                }
                 liveTick();
             } else {
                 playCurrent();
@@ -997,10 +975,8 @@
     }
 
     function clearCache() {
-        stopCacheQueue();
         try {
             window.localStorage.removeItem(cacheKey);
-            window.localStorage.removeItem(cacheKey + '.savedAt');
         } catch (error) {}
     }
 

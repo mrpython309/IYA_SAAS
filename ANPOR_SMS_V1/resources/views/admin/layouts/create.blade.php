@@ -7,6 +7,16 @@
 @endpush
 
 @section('content')
+@php
+    $layoutMaxImageKb = \App\Support\SettingsStore::int('max_image_kb', (int) config('signage.max_image_kb'));
+    $layoutMaxVideoKb = \App\Support\SettingsStore::int('max_video_kb', (int) config('signage.max_video_kb'));
+    $layoutMaxVideoLabel = $layoutMaxVideoKb >= 1024
+        ? rtrim(rtrim(number_format($layoutMaxVideoKb / 1024, 1, '.', ''), '0'), '.').'MB'
+        : $layoutMaxVideoKb.'KB';
+    $layoutMaxImageLabel = $layoutMaxImageKb >= 1024
+        ? rtrim(rtrim(number_format($layoutMaxImageKb / 1024, 1, '.', ''), '0'), '.').'MB'
+        : $layoutMaxImageKb.'KB';
+@endphp
 <div class="zt-editor-page">
     {{-- Breadcrumb Row (Image 1) --}}
     <div class="zt-editor-breadcrumb-bar">
@@ -340,7 +350,7 @@
                         <line x1="12" y1="3" x2="12" y2="15"/>
                     </svg>
                     <div style="font-weight: 700; color: #059669; font-size: 14px; margin-bottom: 4px;">Click to browse or drag file here</div>
-                    <div style="color: #64748b; font-size: 12px;">Supports MP4, WebM, MOV, JPG, PNG, WEBP, GIF (Up to 100MB)</div>
+                    <div style="color: #64748b; font-size: 12px;">Supports MP4, WebM, MOV, JPG, PNG, WEBP, GIF (Videos up to {{ $layoutMaxVideoLabel }}, images up to {{ $layoutMaxImageLabel }})</div>
                     <input type="file" id="modal-upload-file-input" name="file" accept="image/*,video/*" style="display: none;" onchange="handleModalFileSelected(this.files)">
                 </div>
 
@@ -889,19 +899,19 @@
         const errorEl = document.getElementById('modal-upload-error');
         errorEl.style.display = 'none';
 
-        // Check file size (max 100MB)
-        const maxMb = 100;
-        if (file.size > maxMb * 1024 * 1024) {
-            errorEl.textContent = `File size (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds maximum allowed size of ${maxMb} MB.`;
+        const isVideo = file.type.startsWith('video/');
+        const isImage = file.type.startsWith('image/');
+        if (!isVideo && !isImage) {
+            errorEl.textContent = 'Please select a valid image (JPG, PNG, GIF, WEBP) or video (MP4, WebM, MOV) file.';
             errorEl.style.display = 'block';
             clearModalSelectedFile();
             return;
         }
 
-        const isVideo = file.type.startsWith('video/');
-        const isImage = file.type.startsWith('image/');
-        if (!isVideo && !isImage) {
-            errorEl.textContent = 'Please select a valid image (JPG, PNG, GIF, WEBP) or video (MP4, WebM, MOV) file.';
+        const maxBytes = isVideo ? {{ (int) $layoutMaxVideoKb }} * 1024 : {{ (int) $layoutMaxImageKb }} * 1024;
+        const maxLabel = isVideo ? @json($layoutMaxVideoLabel) : @json($layoutMaxImageLabel);
+        if (file.size > maxBytes) {
+            errorEl.textContent = `File size (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds maximum allowed size of ${maxLabel}.`;
             errorEl.style.display = 'block';
             clearModalSelectedFile();
             return;

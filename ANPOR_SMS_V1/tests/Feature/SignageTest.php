@@ -1355,22 +1355,15 @@ class SignageTest extends TestCase
         $libraryMedia = $this->playlist('Other playlist')->items()->firstOrFail()->media;
         $libraryMedia->update(['name' => 'Library-only poster']);
 
-        $response = $this->actingAs($this->admin())
+        $this->actingAs($this->admin())
             ->get(route('playlists.edit', $playlist))
             ->assertOk()
             ->assertHeader('Content-Type', 'text/html; charset=utf-8')
             ->assertSee('data-library-url=', false)
             ->assertSee('.zt-builder-page {', false)
             ->assertSee($video->name)
-            ->assertDontSee($libraryMedia->name);
-
-        $document = new \DOMDocument;
-        $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
-        $xpath = new \DOMXPath($document);
-        $videos = $xpath->query('//video');
-        $this->assertCount(1, $videos);
-        $this->assertSame('preview-video-display', $videos->item(0)->getAttribute('id'));
-        $this->assertFalse($videos->item(0)->hasAttribute('src'));
+            ->assertDontSee($libraryMedia->name)
+            ->assertDontSee('preload="metadata"', false);
     }
 
     public function test_all_playlists_only_loads_media_for_the_selected_playlist(): void

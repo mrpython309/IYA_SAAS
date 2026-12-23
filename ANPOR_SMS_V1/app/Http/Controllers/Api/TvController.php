@@ -163,9 +163,7 @@ class TvController extends Controller
     public function liveState(Request $request, Screen $screen, ContentResolver $resolver, ScreenPlaybackState $playbackState)
     {
         $this->assertTokenMatches($request, $screen);
-        $generation = hash('sha256', $screen->displayToken());
-        $key = 'tv-live:'.$screen->id.':'.$generation;
-        $deviceSourceKey = 'tv-live-device-source:'.$screen->id;
+        $key = 'tv-live:'.$screen->id.':'.hash('sha256', $screen->displayToken());
         if ($request->isMethod('post')) {
             $updatesLastSeen = $this->touchScreen($request, $screen);
             $data = $request->validate([
@@ -189,17 +187,12 @@ class TvController extends Controller
                     ], $updatesLastSeen);
                 }
             }
-            if ($data['source'] === 'device') {
-                \Illuminate\Support\Facades\Cache::forever($deviceSourceKey, $generation);
-            }
             $data['reported_at'] = microtime(true);
             \Illuminate\Support\Facades\Cache::put($key.':'.$data['source'], $data, 12);
             return response()->json(['ok' => true]);
         }
-        $state = \Illuminate\Support\Facades\Cache::get($key.':device');
-        if ($state === null && \Illuminate\Support\Facades\Cache::get($deviceSourceKey) !== $generation) {
-            $state = \Illuminate\Support\Facades\Cache::get($key.':web');
-        }
+        $state = \Illuminate\Support\Facades\Cache::get($key.':device')
+            ?? \Illuminate\Support\Facades\Cache::get($key.':web');
         if ($state) $state['age_seconds'] = max(0, microtime(true) - $state['reported_at']);
         return response()->json(['state' => $state])->header('Cache-Control', 'no-store');
     }

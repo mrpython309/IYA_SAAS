@@ -6,46 +6,39 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    private const INDEXES = [
-        'media' => [['category'], ['status', 'updated_at'], ['type', 'status', 'updated_at']],
-        'schedules' => [['updated_at']],
-        'screen_assignments' => [['schedule_id', 'status', 'screen_id'], ['playlist_id', 'status']],
-    ];
-
     public function up(): void
     {
-        foreach (self::INDEXES as $table => $indexes) {
-            if (! Schema::hasTable($table)) {
-                continue;
-            }
+        Schema::table('media', function (Blueprint $table) {
+            $table->index('category');
+            $table->index(['status', 'updated_at']);
+            $table->index(['type', 'status', 'updated_at']);
+        });
 
-            foreach ($indexes as $columns) {
-                $name = $this->indexName($table, $columns);
-                if (Schema::hasColumns($table, $columns) && ! Schema::hasIndex($table, $name)) {
-                    Schema::table($table, fn (Blueprint $blueprint) => $blueprint->index($columns, $name));
-                }
-            }
-        }
+        Schema::table('schedules', function (Blueprint $table) {
+            $table->index('updated_at');
+        });
+
+        Schema::table('screen_assignments', function (Blueprint $table) {
+            $table->index(['schedule_id', 'status', 'screen_id']);
+            $table->index(['playlist_id', 'status']);
+        });
     }
 
     public function down(): void
     {
-        foreach (self::INDEXES as $table => $indexes) {
-            if (! Schema::hasTable($table)) {
-                continue;
-            }
+        Schema::table('media', function (Blueprint $table) {
+            $table->dropIndex(['category']);
+            $table->dropIndex(['status', 'updated_at']);
+            $table->dropIndex(['type', 'status', 'updated_at']);
+        });
 
-            foreach ($indexes as $columns) {
-                $name = $this->indexName($table, $columns);
-                if (Schema::hasIndex($table, $name)) {
-                    Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropIndex($name));
-                }
-            }
-        }
-    }
+        Schema::table('schedules', function (Blueprint $table) {
+            $table->dropIndex(['updated_at']);
+        });
 
-    private function indexName(string $table, array $columns): string
-    {
-        return $table.'_'.implode('_', $columns).'_index';
+        Schema::table('screen_assignments', function (Blueprint $table) {
+            $table->dropIndex(['schedule_id', 'status', 'screen_id']);
+            $table->dropIndex(['playlist_id', 'status']);
+        });
     }
 };

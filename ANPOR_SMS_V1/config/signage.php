@@ -23,7 +23,7 @@ return [
 
     'max_image_kb' => (int) env('SIGNAGE_MAX_IMAGE_KB', 10240),
 
-    'max_video_kb' => (int) env('SIGNAGE_MAX_VIDEO_KB', 204800),
+    'max_video_kb' => (int) env('SIGNAGE_MAX_VIDEO_KB', 256000),
 
     /*
     | The disk name is resolved through Laravel's filesystem config.
