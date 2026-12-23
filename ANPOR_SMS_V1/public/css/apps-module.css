@@ -1,0 +1,1150 @@
+/* =====================================================================
+   Zeetaminds Apps Module Stylesheet
+   Matches uploaded images 1, 2, 3, 4, 5
+   ===================================================================== */
+
+.zt-apps-container {
+    display: flex;
+    gap: 20px;
+    min-height: calc(var(--admin-viewport-height) - 120px);
+    box-sizing: border-box;
+}
+
+/* =====================================================================
+   LEFT PANE: App Catalog Grid (Images 1 & 2 Left Side)
+   ===================================================================== */
+.zt-apps-left-pane {
+    flex: 1.45;
+    min-width: 0;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Search Box: "Search By Text [magnifying glass]" */
+.zt-apps-search-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 380px;
+}
+
+.zt-apps-search-input {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 9px 40px 9px 16px;
+    font-size: 13.5px;
+    color: #1e293b;
+    outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+    box-sizing: border-box;
+}
+
+.zt-apps-search-input:focus {
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+
+.zt-apps-search-input::placeholder {
+    color: #64748b;
+    font-size: 13.5px;
+}
+
+.zt-apps-search-icon {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #64748b;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+}
+
+/* 3-column Apps Grid */
+.zt-apps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+@media (max-width: 1200px) {
+    .zt-apps-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .zt-apps-container {
+        flex-direction: column;
+    }
+    .zt-apps-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Individual App Card */
+.zt-app-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 18px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    position: relative;
+    user-select: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.zt-app-card:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.08);
+    transform: translateY(-1px);
+}
+
+.zt-app-card.active {
+    border-color: #059669;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2), 0 4px 12px rgba(2, 132, 199, 0.08);
+    background: #fafcfe;
+}
+
+.zt-app-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.zt-app-card-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.zt-app-icon-wrap {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.zt-app-title {
+    font-weight: 600;
+    font-size: 16px;
+    color: #0f172a;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    line-height: 1.2;
+}
+
+.zt-app-badge {
+    font-size: 15.5px;
+    font-weight: 600;
+    color: #047857;
+    min-width: 20px;
+    text-align: right;
+}
+
+.zt-app-desc {
+    font-size: 14px;
+    font-weight: 500;
+    color: #334155;
+    line-height: 1.45;
+    margin-top: 3px;
+}
+
+/* =====================================================================
+   RIGHT PANE: Detail Inspector (Images 1 & 2 Right Side)
+   ===================================================================== */
+.zt-apps-right-pane {
+    flex: 1;
+    min-width: 360px;
+    max-width: 460px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+/* STATE 1: Empty State (Image 1) */
+.zt-empty-inspector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    height: 100%;
+    min-height: 440px;
+    padding: 30px 16px;
+    gap: 16px;
+}
+
+.zt-empty-grid-icon {
+    width: 60px;
+    height: 60px;
+    color: #94a3b8;
+    stroke-width: 1.5;
+}
+
+.zt-empty-inspector h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #334155;
+    margin: 0;
+}
+
+.zt-empty-callout {
+    background: #f8fafc;
+    border: 1px solid #f1f5f9;
+    border-radius: 8px;
+    padding: 14px 24px;
+    font-size: 13.5px;
+    color: #64748b;
+    width: 100%;
+    max-width: 320px;
+    box-sizing: border-box;
+}
+
+/* STATE 2: Clock App Selected (Image 2) */
+.zt-clock-inspector {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    height: 100%;
+}
+
+.zt-clock-ins-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.zt-clock-ins-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.zt-clock-ins-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.zt-clock-ins-text h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 2px 0;
+    letter-spacing: 0.02em;
+}
+
+.zt-clock-ins-text span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.zt-btn-add-instance {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: #059669;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 16px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+    box-shadow: 0 1px 3px rgba(2, 132, 199, 0.3);
+    white-space: nowrap;
+}
+
+.zt-btn-add-instance:hover {
+    background: #047857;
+    transform: translateY(-1px);
+}
+
+.zt-btn-add-instance:active {
+    transform: translateY(0);
+}
+
+/* TV Frame Mockup (Image 2) */
+.zt-tv-mockup-wrap {
+    background: #eef2f6;
+    border-radius: 10px;
+    padding: 24px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.zt-tv-mockup-frame {
+    background: #ffffff;
+    border: 3.5px solid #1e293b;
+    border-radius: 6px;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: background 0.2s ease;
+}
+
+/* TV stand legs */
+.zt-tv-stand-legs {
+    display: flex;
+    justify-content: space-between;
+    width: 82%;
+    margin-top: -1px;
+}
+
+.zt-tv-stand-leg-left,
+.zt-tv-stand-leg-right {
+    width: 22px;
+    height: 7px;
+    background: #1e293b;
+    border-bottom-left-radius: 2px;
+    border-bottom-right-radius: 2px;
+}
+
+.zt-tv-stand-leg-left {
+    transform: skewX(-24deg);
+}
+
+.zt-tv-stand-leg-right {
+    transform: skewX(24deg);
+}
+
+/* Digital Clock inside TV */
+.zt-tv-clock-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+    height: 100%;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.zt-tv-clock-ampm {
+    font-size: 13px;
+    font-weight: 700;
+    align-self: flex-start;
+    margin-top: 18px;
+    color: #1e293b;
+}
+
+.zt-tv-clock-digits {
+    font-size: 32px;
+    font-weight: 600;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    letter-spacing: 0.04em;
+    color: #0f172a;
+    line-height: 1;
+}
+
+.zt-tv-clock-divider {
+    width: 1.5px;
+    height: 42px;
+    background: #94a3b8;
+}
+
+.zt-tv-clock-date-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+}
+
+.zt-tv-clock-day {
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #1e293b;
+}
+
+.zt-tv-clock-date-num {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+/* App Instances Section (Image 2 Bottom) */
+.zt-instances-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 8px;
+    flex: 1;
+}
+
+.zt-instances-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0;
+}
+
+/* Empty instances view ("No Media") */
+.zt-instances-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 16px;
+    gap: 10px;
+    color: #059669;
+}
+
+.zt-instances-empty svg {
+    width: 32px;
+    height: 32px;
+    stroke: #059669;
+    stroke-width: 1.8;
+}
+
+.zt-instances-empty span {
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+/* Instances List */
+.zt-instances-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.zt-instance-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    transition: all 0.15s ease;
+}
+
+.zt-instance-item:hover {
+    border-color: #93c5fd;
+    background: #f8fafc;
+}
+
+.zt-instance-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.zt-instance-info svg {
+    color: #f59e0b;
+    flex-shrink: 0;
+}
+
+.zt-instance-name-wrap {
+    min-width: 0;
+}
+
+.zt-instance-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.zt-instance-details {
+    font-size: 11.5px;
+    color: #64748b;
+    margin-top: 1px;
+}
+
+.zt-instance-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.zt-btn-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #64748b;
+    transition: all 0.15s ease;
+}
+
+.zt-btn-icon:hover {
+    background: #ecfdf5;
+    color: #059669;
+}
+
+.zt-btn-icon.danger:hover {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+/* =====================================================================
+   ADD / EDIT INSTANCE MODAL (Images 3, 4, 5)
+   ===================================================================== */
+.zt-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.zt-clock-modal {
+    background: #ffffff;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 780px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: ztModalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes ztModalFadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.97) translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+/* Modal Header */
+.zt-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px 14px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.zt-modal-head-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1;
+    min-width: 0;
+}
+
+.zt-modal-head-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid #fed7aa;
+    background: #fff7ed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.zt-modal-head-title-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.zt-modal-head-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #64748b;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.zt-modal-title-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 320px;
+}
+
+.zt-modal-title-input {
+    border: none;
+    border-bottom: 2px solid #10b981;
+    font-size: 17px;
+    font-weight: 700;
+    color: #0f172a;
+    padding: 2px 4px;
+    width: 100%;
+    outline: none;
+    background: transparent;
+}
+
+.zt-modal-title-input:focus {
+    border-bottom-color: #059669;
+}
+
+.zt-modal-close-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: #059669;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.zt-modal-close-btn:hover {
+    background: #f0f9ff;
+}
+
+/* Modal Body: 2 Columns (Form + Preview) */
+.zt-modal-body {
+    display: grid;
+    grid-template-columns: 1.15fr 1.25fr;
+    gap: 30px;
+    padding: 24px 28px;
+    box-sizing: border-box;
+}
+
+@media (max-width: 700px) {
+    .zt-modal-body {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Form Settings Column */
+.zt-modal-form-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.zt-form-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 36px;
+}
+
+.zt-form-label {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #334155;
+}
+
+.zt-form-select {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 13.5px;
+    color: #1e293b;
+    outline: none;
+    cursor: pointer;
+    min-width: 165px;
+    transition: border-color 0.15s ease;
+}
+
+.zt-form-select:focus {
+    border-color: #059669;
+}
+
+/* Toggle Switch (Images 3, 4, 5) */
+.zt-toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 22px;
+}
+
+.zt-toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.zt-toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: #cbd5e1;
+    transition: .2s ease;
+    border-radius: 24px;
+}
+
+.zt-toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 16px;
+    width: 16px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .2s ease;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+.zt-toggle-switch input:checked + .zt-toggle-slider {
+    background-color: #059669;
+}
+
+.zt-toggle-switch input:checked + .zt-toggle-slider:before {
+    transform: translateX(22px);
+}
+
+/* Preview Column (Images 3, 4, 5 Right Side) */
+.zt-modal-preview-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.zt-preview-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.zt-preview-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.zt-preview-orientation {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: #059669;
+    font-weight: 500;
+}
+
+.zt-preview-frame {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 2px solid #334155;
+    border-radius: 4px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+    transition: all 0.2s ease;
+}
+
+/* Modal Live Clock Display Styles */
+.zt-live-clock-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+    height: 100%;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.zt-live-ampm {
+    font-size: 13.5px;
+    font-weight: 700;
+    align-self: flex-start;
+    margin-top: 14px;
+}
+
+.zt-live-digits {
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1;
+}
+
+.zt-live-divider {
+    width: 1.5px;
+    height: 42px;
+}
+
+.zt-live-date-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+}
+
+.zt-live-day {
+    font-size: 12.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.zt-live-date-num {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+/* Analog Clock Style inside preview */
+.zt-analog-clock {
+    width: 110px;
+    height: 110px;
+    border: 3px solid currentColor;
+    border-radius: 50%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.zt-analog-center-dot {
+    width: 6px;
+    height: 6px;
+    background: currentColor;
+    border-radius: 50%;
+    position: absolute;
+    z-index: 5;
+}
+
+.zt-analog-hand {
+    position: absolute;
+    bottom: 50%;
+    left: 50%;
+    transform-origin: bottom center;
+    border-radius: 2px;
+}
+
+.zt-analog-hour {
+    width: 3px;
+    height: 28px;
+    background: currentColor;
+    margin-left: -1.5px;
+}
+
+.zt-analog-minute {
+    width: 2px;
+    height: 40px;
+    background: currentColor;
+    margin-left: -1px;
+}
+
+.zt-analog-second {
+    width: 1.5px;
+    height: 46px;
+    background: #ef4444;
+    margin-left: -0.75px;
+}
+
+/* Flip Clock Style */
+.zt-flip-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.zt-flip-card {
+    background: #1e293b;
+    color: #f8fafc;
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1;
+    position: relative;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.zt-flip-card::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: rgba(0,0,0,0.4);
+}
+
+/* Themes */
+.theme-light {
+    background: #ffffff !important;
+    color: #0f172a !important;
+}
+.theme-light .zt-live-divider {
+    background: #94a3b8 !important;
+}
+
+.theme-dark {
+    background: #0f172a !important;
+    color: #f8fafc !important;
+}
+.theme-dark .zt-live-divider {
+    background: #475569 !important;
+}
+
+.theme-contrasting {
+    background: #000000 !important;
+    color: #38bdf8 !important;
+}
+.theme-contrasting .zt-live-divider {
+    background: #facc15 !important;
+}
+.theme-contrasting .zt-live-ampm,
+.theme-contrasting .zt-live-day,
+.theme-contrasting .zt-live-date-num {
+    color: #facc15 !important;
+}
+
+.theme-custom {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%) !important;
+    color: #e0e7ff !important;
+}
+.theme-custom .zt-live-divider {
+    background: #a855f7 !important;
+}
+.theme-custom .zt-live-ampm,
+.theme-custom .zt-live-day,
+.theme-custom .zt-live-date-num {
+    color: #c084fc !important;
+}
+
+/* Modal Footer */
+.zt-modal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 16px 28px;
+    border-top: 1px solid #f1f5f9;
+    background: #ffffff;
+}
+
+.zt-modal-btn-cancel {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px 20px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.zt-modal-btn-cancel:hover {
+    background: #f8fafc;
+}
+
+.zt-modal-btn-save {
+    background: #059669;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 24px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(2, 132, 199, 0.3);
+    transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.zt-modal-btn-save:hover {
+    background: #047857;
+    transform: translateY(-1px);
+}
+
+.zt-modal-btn-save:active {
+    transform: translateY(0);
+}
+
+/* =====================================================================
+   YouTube Specific Inspector & Modal (Images 1 & 2)
+   ===================================================================== */
+.zt-youtube-inspector {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    height: 100%;
+}
+
+.zt-youtube-tv-frame {
+    background: #000000;
+    border: 3.5px solid #1e293b;
+    border-radius: 6px;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.zt-youtube-tv-frame iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+.zt-youtube-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #94a3b8;
+    width: 100%;
+    height: 100%;
+    background: #0f172a;
+}
+
+.zt-youtube-placeholder svg {
+    width: 48px;
+    height: 48px;
+    color: #ef4444;
+}
+
+.zt-youtube-placeholder span {
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+/* YouTube Modal URL Input (Image 2) */
+.zt-url-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border-bottom: 1.5px solid #cbd5e1;
+    padding-bottom: 4px;
+    transition: border-color 0.15s ease;
+}
+
+.zt-url-input-wrap:focus-within {
+    border-bottom-color: #059669;
+}
+
+.zt-url-input {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-size: 14px;
+    color: #0f172a;
+    background: transparent;
+    padding: 4px 32px 4px 0;
+}
+
+.zt-url-input::placeholder {
+    color: #94a3b8;
+    font-size: 13.5px;
+}
+
+.zt-url-paste-btn {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: all 0.15s ease;
+}
+
+.zt-url-paste-btn:hover {
+    color: #059669;
+    background: #f0f9ff;
+}
+
+/* YouTube Modal Preview Target (Image 2) */
+.zt-youtube-preview-frame {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 2px solid #334155;
+    border-radius: 4px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.zt-youtube-preview-frame iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+.zt-preview-dots {
+    color: #38bdf8;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    user-select: none;
+}
+

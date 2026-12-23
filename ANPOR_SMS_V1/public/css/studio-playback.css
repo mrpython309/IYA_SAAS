@@ -1,0 +1,117 @@
+.studio-overlays {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.studio-layer {
+    position: absolute;
+    transform-origin: center center;
+    pointer-events: none;
+    line-height: normal;
+    box-sizing: border-box;
+    display: inline-block;
+}
+
+.studio-text {
+    padding: 6px 14px;
+    border-radius: 8px;
+    line-height: 1.25;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.studio-layer-image {
+    width: 100%;
+    height: auto;
+    display: block;
+    pointer-events: none;
+    user-select: none;
+}
+
+.calorie-nutrition-card {
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    padding: 12px 16px;
+    color: #ffffff;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+    min-width: 190px;
+    pointer-events: none;
+}
+
+.calorie-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.calorie-flame-icon {
+    font-size: 22px;
+}
+
+.calorie-amount-wrap {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+}
+
+.calorie-number {
+    font-size: 22px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.calorie-unit {
+    font-size: 13px;
+    font-weight: 500;
+    color: #94a3b8;
+    margin-left: 2px;
+}
+
+.calorie-subtitle {
+    font-size: 11px;
+    color: #cbd5e1;
+    margin-top: 2px;
+    font-weight: 500;
+}
+
+.calorie-macros-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 11px;
+    color: #cbd5e1;
+}
+
+.macro-chip {
+    background: rgba(255, 255, 255, 0.08);
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-weight: 600;
+}
+
+@keyframes animFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes animFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes animSlideLeft { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes animSlideRight { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes animZoomIn { from { transform: scale(0.6); } to { transform: scale(1); } }
+@keyframes animZoomOut { from { transform: scale(1.4); } to { transform: scale(1); } }
+@keyframes animBounce { 0%, 20%, 50%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-20px); } 60% { transform: translateY(-10px); } }
+
+.anim-fade-in { animation: animFadeIn var(--anim-dur, 1s) ease forwards; }
+.anim-fade-out { animation: animFadeOut var(--anim-dur, 1s) ease forwards; }
+.anim-slide-left { animation: animSlideLeft var(--anim-dur, 1s) ease forwards; }
+.anim-slide-right { animation: animSlideRight var(--anim-dur, 1s) ease forwards; }
+.anim-zoom-in { animation: animZoomIn var(--anim-dur, 1s) ease forwards; }
+.anim-zoom-out { animation: animZoomOut var(--anim-dur, 1s) ease forwards; }
+.anim-bounce { animation: animBounce var(--anim-dur, 1s) ease forwards; }

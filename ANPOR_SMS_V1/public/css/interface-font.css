@@ -1,0 +1,11 @@
+@font-face {
+    font-family: "Roboto";
+    src: url("../assets/roboto-variable.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+:root {
+    --interface-font: "Roboto", "Segoe UI", Arial, sans-serif;
+}

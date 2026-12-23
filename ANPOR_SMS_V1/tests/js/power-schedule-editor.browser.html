@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Power schedule browser regression checks</title>
+  <link rel="stylesheet" href="../../public/css/power-schedule.css">
+  <style>
+    body { margin: 0; padding: 32px; font: 14px/1.5 Arial, sans-serif; color: #0f172a; background: #eef3f8; }
+    main { width: 360px; max-width: 100%; }
+    h1 { font-size: 19px; line-height: 1.4; margin: 0 0 16px; }
+    .power-schedule { box-sizing: border-box; width: 360px; max-width: 100%; }
+    #test-summary { margin-top: 16px; color: #166534; font-size: 12px; }
+    #test-results { display: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+    body.failed #test-summary { color: #b91c1c; }
+    body.failed #test-results { display: block; }
+    #workbench { position: fixed; left: -20000px; top: 0; width: 360px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Display power schedule</h1>
+  <div id="preview"></div>
+  <p id="test-summary">Running browser checks…</p>
+  <pre id="test-results" data-status="running"></pre>
+</main>
+<div id="workbench"></div>
+<template id="editor-markup">
+<div class="power-schedule" id="fixture-power-editor" data-can-manage="true" data-timezone="Asia/Kolkata" role="group" aria-labelledby="fixture-power-heading">
+  <div class="power-schedule__heading">
+    <strong id="fixture-power-heading">Daily playback schedule</strong>
+    <span class="power-schedule__state" data-schedule-state></span>
+  </div>
+  <label class="power-schedule__toggle"><input type="checkbox" data-schedule-enabled><span>Schedule sleep and wake</span></label>
+  <p class="power-schedule__timezone" data-schedule-timezone>Timezone: Asia/Kolkata</p>
+  <div class="power-schedule__times">
+    <label class="power-schedule__field" for="fixture-wake-time">
+      <span>Wake time</span>
+      <input type="time" id="fixture-wake-time" data-schedule-on step="60" aria-describedby="fixture-wake-error fixture-schedule-summary">
+      <span class="power-schedule__error" id="fixture-wake-error" data-schedule-error="on" hidden></span>
+    </label>
+    <label class="power-schedule__field" for="fixture-sleep-time">
+      <span>Sleep time</span>
+      <input type="time" id="fixture-sleep-time" data-schedule-off step="60" aria-describedby="fixture-sleep-error fixture-schedule-summary">
+      <span class="power-schedule__error" id="fixture-sleep-error" data-schedule-error="off" hidden></span>
+    </label>
+  </div>
+  <p class="power-schedule__summary" id="fixture-schedule-summary" data-schedule-summary aria-live="polite"></p>
+  <p class="power-schedule__warning" data-schedule-manual-warning hidden>The display is manually in standby. Use Turn ON above to allow scheduled playback.</p>
+  <div class="power-schedule__actions">
+    <button type="button" data-schedule-save disabled>Save schedule</button>
+    <button type="button" data-schedule-reset disabled>Discard changes</button>
+  </div>
+  <p class="power-schedule__status" data-schedule-status role="status" aria-live="polite"></p>
+  <p class="power-schedule__hint">Times repeat daily in the timezone above. Online displays apply changes on their next sync (about 20 seconds). Sleep pauses playback; physical TV power depends on the device.</p>
+</div>
+</template>
+<script src="../../public/js/power-schedule.js"></script>
+<script>
+(async function () {
+  'use strict';
+  var results = [];
+  var created = [];
+  var originalFetch = window.fetch;
+  var serial = 0;
+  function assert(condition, message) { if (!condition) throw new Error(message); }
+  function same(actual, expected, message) { assert(actual === expected, message + ': expected ' + JSON.stringify(expected) + ', received ' + JSON.stringify(actual)); }
+  function root(canManage, target) {
+    var wrapper = document.createElement('div');
+    wrapper.innerHTML = document.getElementById('editor-markup').innerHTML.replaceAll('fixture-', 'case-' + (++serial) + '-');
+    var element = wrapper.firstElementChild;
+    element.dataset.canManage = canManage === false ? 'false' : 'true';
+    (target || document.getElementById('workbench')).appendChild(element);
+    created.push(element);
+    return element;
+  }
+  function screen(id, changes) {
+    return Object.assign({ id: id || 'A', controls_url: '/screens/' + (id || 'A') + '/controls', power_schedule_enabled: true, power_on_time: '06:00', power_off_time: '23:00', power_schedule_timezone: 'Asia/Kolkata', is_powered_on: true, is_operating: true }, changes || {});
+  }
+  function make(canManage) {
+    var element = root(canManage);
+    var editor = new PowerScheduleEditor(element, { csrfToken: 'browser-test-token' });
+    editor.setScreen(screen('A'));
+    return editor;
+  }
+  function edit(editor, on, off, enabled) {
+    if (on !== undefined) { editor.on.value = on; editor.on.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (off !== undefined) { editor.off.value = off; editor.off.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (enabled !== undefined) { editor.enabled.checked = enabled; editor.enabled.dispatchEvent(new Event('change', { bubbles: true })); }
+  }
+  function status(editor) { return editor.root.querySelector('[data-schedule-status]').textContent; }
+  function reply(value, statusCode) { return { ok: !statusCode || statusCode < 400, status: statusCode || 200, json: async function () { return value; } }; }
+  function successful(changes) { return reply({ success: true, screen: screen('A', changes) }); }
+  async function test(name, callback) {
+    try { await callback(); results.push({ name: name, passed: true }); }
+    catch (error) { results.push({ name: name, passed: false, error: error.message }); }
+    finally { created.forEach(function (element) { element.remove(); }); created = []; window.fetch = originalFetch; }
+  }
+
+  await test('Unfocused unsaved time edits survive a status poll', async function () {
+    var editor = make();
+    edit(editor, '07:45', '22:30');
+    editor.on.focus(); editor.on.blur();
+    editor.setScreen(screen('A'), Date.now());
+    same(editor.on.value, '07:45', 'Wake draft is kept');
+    same(editor.off.value, '22:30', 'Sleep draft is kept');
+    assert(editor.records.get('A').dirty, 'Draft remains dirty');
+    same(status(editor), 'Unsaved changes', 'Draft status remains visible');
+  });
+
+  await test('Each screen keeps its own draft when selection changes', async function () {
+    var editor = make();
+    edit(editor, '07:15', '22:15');
+    editor.setScreen(screen('B', { power_on_time: '08:00', power_off_time: '20:00' }));
+    same(editor.on.value, '08:00', 'Second screen has its own times');
+    edit(editor, '09:30');
+    editor.setScreen(screen('A'));
+    same(editor.on.value, '07:15', 'First screen draft restored');
+    editor.setScreen(screen('B'));
+    same(editor.on.value, '09:30', 'Second screen draft restored');
+  });
+
+  await test('A pending save cannot change another selected screen', async function () {
+    var editor = make();
+    var complete;
+    var calledUrl;
+    window.fetch = function (url) { calledUrl = url; return new Promise(function (resolve) { complete = resolve; }); };
+    edit(editor, '07:00', '22:00');
+    var pending = editor.save();
+    assert(editor.on.disabled, 'Inputs locked during save');
+    editor.setScreen(screen('B', { power_on_time: '08:00' }));
+    edit(editor, '09:00');
+    complete(successful({ power_on_time: '07:00', power_off_time: '22:00' }));
+    await pending;
+    same(calledUrl, '/screens/A/controls', 'Request stays bound to first screen');
+    same(editor.currentId, 'B', 'Second screen stays selected');
+    same(editor.on.value, '09:00', 'Second screen draft survives response');
+    same(status(editor), 'Unsaved changes', 'First screen success is not shown on second');
+    assert(!editor.saveButton.disabled, 'Second screen remains saveable');
+    editor.setScreen(screen('A'));
+    same(editor.on.value, '07:00', 'First screen saved state survives old row data');
+    assert(!editor.records.get('A').dirty, 'First screen is marked saved');
+  });
+
+  await test('Equal and missing times show errors without sending requests', async function () {
+    var editor = make();
+    var calls = 0;
+    window.fetch = function () { calls++; return Promise.resolve(successful()); };
+    edit(editor, '07:00', '07:00');
+    await editor.save();
+    same(calls, 0, 'Equal times do not reach server');
+    same(editor.off.getAttribute('aria-invalid'), 'true', 'Sleep time is marked invalid');
+    edit(editor, undefined, '');
+    await editor.save();
+    same(calls, 0, 'Missing time does not reach server');
+    assert(editor.root.querySelector('[data-schedule-error="off"]').textContent.includes('valid sleep time'), 'Clear missing time error');
+  });
+
+  await test('HTTP 422 preserves the draft and restores editable controls', async function () {
+    var editor = make();
+    edit(editor, '07:00', '22:00');
+    window.fetch = async function () { return reply({ message: 'Validation failed', errors: { power_off_time: ['Choose another sleep time.'] } }, 422); };
+    await editor.save();
+    assert(!editor.on.disabled && !editor.off.disabled, 'Time fields are restored');
+    assert(!editor.saveButton.disabled && editor.records.get('A').dirty, 'Retry remains available');
+    same(editor.off.value, '22:00', 'Submitted draft is retained');
+    same(editor.root.querySelector('[data-schedule-error="off"]').textContent, 'Choose another sleep time.', 'Server field error is visible');
+    assert(status(editor).includes('try again'), 'Failure is visible');
+  });
+
+  await test('Network failure retains changes and permits retry', async function () {
+    var editor = make();
+    edit(editor, '07:00');
+    window.fetch = async function () { throw new TypeError('Failed to fetch'); };
+    await editor.save();
+    assert(!editor.on.disabled && !editor.saveButton.disabled, 'Controls are restored');
+    same(editor.on.value, '07:00', 'Draft is retained');
+    assert(status(editor).includes('Your changes are kept'), 'Retry guidance is clear');
+  });
+
+  await test('Disabling a schedule keeps saved times available for re-enabling', async function () {
+    var editor = make();
+    editor.setScreen(screen('A', { power_on_time: '09:00', power_off_time: '21:00' }));
+    edit(editor, undefined, undefined, false);
+    assert(editor.on.disabled && editor.off.disabled, 'Disabled schedule locks times');
+    var payload;
+    window.fetch = async function (url, options) {
+      payload = JSON.parse(options.body);
+      return successful({ power_schedule_enabled: false, power_on_time: '09:00', power_off_time: '21:00' });
+    };
+    await editor.save();
+    same(payload.power_on_time, '09:00', 'Wake time remains in payload');
+    same(payload.power_off_time, '21:00', 'Sleep time remains in payload');
+    same(payload.power_schedule_enabled, false, 'Schedule is disabled');
+    edit(editor, undefined, undefined, true);
+    same(editor.on.value, '09:00', 'Re-enabled wake time kept');
+    same(editor.off.value, '21:00', 'Re-enabled sleep time kept');
+    assert(!editor.on.disabled, 'Re-enabled time is editable');
+  });
+
+  await test('Overnight summary includes the next day, duration, and AM/PM', async function () {
+    var editor = make();
+    editor.setScreen(screen('A', { power_on_time: '22:30', power_off_time: '06:15' }));
+    var text = editor.root.querySelector('[data-schedule-summary]').textContent;
+    assert(text.includes('10:30 PM') && text.includes('6:15 AM'), 'AM/PM times are clear');
+    assert(text.includes('the next day') && text.includes('7 hrs 45 min'), 'Overnight timing is explained');
+    same(editor.root.querySelector('[data-schedule-timezone]').textContent, 'Timezone: Asia/Kolkata', 'Configured timezone visible');
+    editor.setScreen(screen('A', { power_on_time: '12:00', power_off_time: '00:00' }));
+    text = editor.root.querySelector('[data-schedule-summary]').textContent;
+    assert(text.includes('12:00 PM') && text.includes('12:00 AM'), 'Noon and midnight are represented correctly');
+  });
+
+  await test('Read-only users cannot change or save schedule state', async function () {
+    var editor = make(false);
+    var calls = 0;
+    window.fetch = async function () { calls++; return successful(); };
+    assert(editor.enabled.disabled && editor.on.disabled && editor.off.disabled && editor.saveButton.disabled, 'All editing controls disabled');
+    edit(editor, '07:00');
+    await editor.save();
+    same(calls, 0, 'No write request sent');
+    assert(!editor.records.get('A').dirty, 'Read-only interaction cannot create a dirty record');
+  });
+
+  await test('A status response started before save cannot revert saved times', async function () {
+    var editor = make();
+    edit(editor, '07:30', '22:00');
+    var oldPollStartedAt = Date.now() - 50;
+    window.fetch = async function () { return successful({ power_on_time: '07:30', power_off_time: '22:00' }); };
+    await editor.save();
+    if (document.activeElement) document.activeElement.blur();
+    editor.setScreen(screen('A'), oldPollStartedAt);
+    same(editor.on.value, '07:30', 'Stale response is ignored');
+    editor.setScreen(screen('A', { power_on_time: '08:00' }), Date.now() + 50);
+    same(editor.on.value, '08:00', 'Fresh external update is accepted');
+  });
+
+  await test('Discard restores saved values and clears validation errors', async function () {
+    var editor = make();
+    edit(editor, '07:00', '07:00');
+    await editor.save();
+    editor.reset();
+    same(editor.on.value, '06:00', 'Saved wake restored');
+    same(editor.off.value, '23:00', 'Saved sleep restored');
+    same(editor.off.getAttribute('aria-invalid'), 'false', 'Field error cleared');
+    assert(editor.saveButton.disabled, 'No changes remain to save');
+  });
+
+  await test('A focused time input is not rewritten by polling', async function () {
+    var editor = make();
+    editor.on.focus();
+    editor.on.value = '';
+    editor.setScreen(screen('A'), Date.now());
+    same(editor.on.value, '', 'Native partial editor state is preserved');
+    editor.on.blur();
+  });
+
+  await test('Expired sessions show a clear error and leave a retryable draft', async function () {
+    var editor = make();
+    edit(editor, '07:00');
+    window.fetch = async function () { return reply({}, 419); };
+    await editor.save();
+    assert(status(editor).includes('session expired'), 'Session problem explained');
+    assert(editor.records.get('A').dirty && !editor.saveButton.disabled, 'Draft remains available');
+  });
+
+  var previewRoot = root(true, document.getElementById('preview'));
+  var preview = new PowerScheduleEditor(previewRoot, { csrfToken: 'browser-test-token' });
+  preview.setScreen(screen('preview', { power_on_time: '22:30', power_off_time: '06:15' }));
+  edit(preview, '22:00');
+  var overflow = previewRoot.scrollWidth > previewRoot.clientWidth;
+  results.push({ name: 'Editor fits a 360px inspector without horizontal overflow', passed: !overflow, error: overflow ? 'Panel overflows its 360px width.' : undefined });
+  var failures = results.filter(function (result) { return !result.passed; });
+  var report = { total: results.length, passed: results.length - failures.length, failed: failures.length, results: results };
+  var output = document.getElementById('test-results');
+  output.textContent = JSON.stringify(report, null, 2);
+  output.dataset.status = failures.length ? 'failed' : 'passed';
+  document.getElementById('test-summary').textContent = report.passed + ' of ' + report.total + ' browser checks passed.';
+  document.body.classList.toggle('failed', failures.length > 0);
+  document.title = failures.length ? 'FAILED power schedule browser checks' : 'PASSED power schedule browser checks';
+  if (document.activeElement) document.activeElement.blur();
+  window.scrollTo(0, 0);
+})().catch(function (error) {
+  document.getElementById('test-results').dataset.status = 'failed';
+  document.getElementById('test-results').textContent = JSON.stringify({ total: 0, passed: 0, failed: 1, error: error.message });
+  document.getElementById('test-summary').textContent = error.message;
+  document.body.classList.add('failed');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+.cam-wrap { padding: 0; }
+.cam-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); overflow: hidden; }
+.cam-bar { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 16px 18px; border-bottom: 1px solid #e2e8f0; }
+.cam-search { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cam-search input, .cam-search select, .cam-form input, .cam-form select, .cam-form textarea, .cam-assign input {
+    border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font: inherit; color: #0f172a; background: #fff;
+}
+.cam-search input { min-width: 220px; }
+.cam-search a { color: #0284c7; font-size: 13px; }
+.cam-add, .cam-form button, .cam-assign button, .cam-check-btn {
+    background: #0284c7; color: #fff; border: 0; border-radius: 8px; padding: 9px 14px; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.cam-table-wrap { overflow-x: auto; }
+.cam-table { width: 100%; border-collapse: collapse; }
+.cam-table th, .cam-table td { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; text-align: left; vertical-align: top; font-size: 14px; }
+.cam-table th { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: #64748b; background: #f8fafc; }
+.cam-name { color: #0f172a; font-weight: 700; text-decoration: none; }
+.cam-url { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #334155; word-break: break-all; }
+.cam-code, .cam-check em { color: #64748b; font-style: normal; font-size: 12px; margin-left: 4px; }
+.cam-muted, .cam-hint { color: #64748b; font-size: 13px; }
+.cam-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; }
+.cam-pill.ok { background: #ecfdf5; color: #047857; }
+.cam-pill.bad { background: #fef2f2; color: #b91c1c; }
+.cam-pill.off { background: #f1f5f9; color: #475569; }
+.cam-link { background: none; border: 0; color: #0284c7; font-weight: 650; cursor: pointer; text-decoration: none; margin-left: 8px; font-size: 13px; }
+.cam-link.danger { color: #b91c1c; }
+.cam-empty, .cam-pages { padding: 18px; color: #64748b; }
+.cam-form-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 18px 22px; border-bottom: 1px solid #e2e8f0; }
+.cam-form-head h2 { margin: 0; font-size: 18px; }
+.cam-crumb { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+.cam-crumb a { color: #0284c7; text-decoration: none; }
+.cam-back { border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px 12px; text-decoration: none; color: #334155; background: #f8fafc; font-size: 13px; font-weight: 650; }
+.cam-form, .cam-pad { padding: 22px; }
+.cam-form label, .cam-assign label, .cam-pad h3 { display: block; margin: 14px 0 6px; font-size: 13px; font-weight: 700; color: #0f172a; }
+.cam-form label span { color: #b91c1c; }
+.cam-form input, .cam-form select, .cam-form textarea { width: 100%; box-sizing: border-box; }
+.cam-error { color: #b91c1c; font-size: 13px; margin: 4px 0 0; }
+.cam-screens { max-height: 240px; overflow: auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; }
+.cam-check { display: flex; gap: 8px; align-items: flex-start; padding: 6px 4px; font-size: 14px; }
+.cam-taken { color: #b45309; }
+.cam-actions { display: flex; justify-content: flex-end; gap: 12px; align-items: center; margin-top: 18px; }
+.cam-actions a { color: #475569; text-decoration: none; }
+.cam-split { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+.cam-status-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.cam-result { background: #f8fafc; border-radius: 8px; padding: 10px 12px; color: #0f172a; }
+.cam-display-list { list-style: none; margin: 0; padding: 0; }
+.cam-display-list li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+.cam-display-list a { color: #0284c7; font-weight: 700; text-decoration: none; font-size: 13px; }
+.cam-assign button { margin-top: 12px; }
+.cam-shot, .cam-live { width: 100%; background: #0f172a; border-radius: 8px; margin-top: 8px; min-height: 180px; object-fit: contain; }
+.cam-wait { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 16px; color: #334155; }
+.cam-wait code { font-size: 12px; }
+.layout-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.layout-choice { position: relative; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 700; }
+.layout-choice:has(input:checked) { border-color: #0284c7; box-shadow: 0 0 0 2px rgba(2, 132, 199, .15); }
+.layout-choice input { position: absolute; opacity: 0; }
+.layout-thumb { position: relative; height: 72px; background: #0f172a; border-radius: 6px; overflow: hidden; }
+.layout-thumb span { position: absolute; box-sizing: border-box; border: 1px solid rgba(255,255,255,.35); background: rgba(2, 132, 199, .45); }
+.zone-box { border: 1px solid #e2e8f0; border-radius: 10px; margin: 12px 0; padding: 12px; }
+.zone-box legend { font-weight: 700; padding: 0 6px; }
+.slot-row { display: grid; grid-template-columns: 1fr 140px auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+.slot-row select, .slot-row input { width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; }
+.interval-label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #64748b; }
+.camera-wall { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #020617; border-radius: 10px; overflow: hidden; }
+.wall-zone { position: absolute; box-sizing: border-box; overflow: hidden; background: #0f172a; border: 1px solid rgba(255,255,255,.12); }
+.wall-zone img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wall-card, .wall-message { display: flex; align-items: center; justify-content: center; height: 100%; color: #e2e8f0; text-align: center; padding: 16px; }
+.wall-message { min-height: 100vh; flex-direction: column; font-family: "Segoe UI", sans-serif; }
+.wall-label, .wall-timer { position: absolute; z-index: 2; background: rgba(0,0,0,.55); color: #fff; border-radius: 6px; font-size: 13px; padding: 4px 8px; }
+.wall-label { left: 8px; bottom: 8px; }
+.wall-timer { right: 8px; top: 8px; }
+@media (max-width: 900px) {
+    .cam-split, .layout-choices { grid-template-columns: 1fr; }
+    .slot-row { grid-template-columns: 1fr; }
+}
