@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Annapoorna TV Player Foreground Icon -->
+    <path
+        android:fillColor="#E65100"
+        android:pathData="M24,28 L84,28 A4,4 0 0,1 88,32 L88,68 A4,4 0 0,1 84,72 L24,72 A4,4 0 0,1 20,68 L20,32 A4,4 0 0,1 24,28 Z" />
+    <path
+        android:fillColor="#1A1D24"
+        android:pathData="M24,32 L84,32 L84,68 L24,68 Z" />
+    <!-- Play Triangle -->
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M48,42 L66,50 L48,58 Z" />
+    <!-- Stand -->
+    <path
+        android:fillColor="#FFA000"
+        android:pathData="M50,72 L58,72 L60,80 L48,80 Z" />
+    <path
+        android:fillColor="#FF8F00"
+        android:pathData="M42,80 L66,80 L68,83 L40,83 Z" />
+</vector>

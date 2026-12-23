@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Annapoorna Signage Player</string>
+    <string name="device_admin_description">Allows this managed signage device to start the player automatically and stay in kiosk mode.</string>
+    <string name="pairing_title">Pair This Screen</string>
+    <string name="pairing_subtitle">Enter the Screen Code and Pairing Code from your Annapoorna SMS web dashboard.</string>
+    <string name="screen_code_label">Screen Code</string>
+    <string name="pairing_code_label">Pairing Code</string>
+    <string name="server_url_label">Server URL</string>
+    <string name="button_pair">Pair Screen</string>
+    <string name="button_retry">Retry Connection</string>
+    <string name="button_settings">Device Settings</string>
+    <string name="button_unpair">Unpair Screen</string>
+    <string name="status_pairing">Pairing in progress…</string>
+    <string name="status_paired">Pairing Successful!</string>
+    <string name="status_loading_content">Synchronizing screen content…</string>
+    <string name="status_no_content">No content assigned to this screen.</string>
+    <string name="status_screen_inactive">This screen is currently disabled by administrator.</string>
+    <string name="status_network_error">Network disconnected. Retrying…</string>
+    <string name="diagnostics_title">Player Diagnostics</string>
+</resources>

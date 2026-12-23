@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Dark elegant TV banner background -->
+    <path
+        android:fillColor="#14171E"
+        android:pathData="M0,0h320v180h-320z" />
+
+    <!-- Saffron & Gold Brand Accent Waves -->
+    <path
+        android:fillColor="#E65100"
+        android:pathData="M0,170 Q80,150 160,165 T320,155 L320,180 L0,180 Z" />
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M0,175 Q120,165 240,173 T320,168 L320,180 L0,180 Z" />
+
+    <!-- Annapoorna Emblem / Temple Arch Icon -->
+    <path
+        android:fillColor="#FF8F00"
+        android:pathData="M160,35 C145,35 135,48 135,65 L135,85 L185,85 L185,65 C185,48 175,35 160,35 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M160,42 C150,42 143,51 143,65 L143,80 L177,80 L177,65 C177,51 170,42 160,42 Z" />
+    <!-- Traditional Flame / Diya Core -->
+    <path
+        android:fillColor="#E65100"
+        android:pathData="M160,52 C156,58 152,65 156,72 C158,75 162,75 164,72 C168,65 164,58 160,52 Z" />
+
+    <!-- Signage Screen Frame -->
+    <path
+        android:strokeColor="#FFB300"
+        android:strokeWidth="2.5"
+        android:pathData="M115,25 L205,25 A5,5 0 0,1 210,30 L210,95 A5,5 0 0,1 205,100 L115,100 A5,5 0 0,1 110,95 L110,30 A5,5 0 0,1 115,25 Z" />
+
+    <!-- Stand -->
+    <path
+        android:fillColor="#FF8F00"
+        android:pathData="M152,100 L168,100 L172,110 L148,110 Z" />
+    <path
+        android:fillColor="#FFA000"
+        android:pathData="M140,110 L180,110 L182,114 L138,114 Z" />
+</vector>

@@ -1,0 +1,304 @@
+diff --git a/app/shared/tv-player.js b/app/shared/tv-player.js
+index c7d930d..6a7fc28 100644
+--- a/app/shared/tv-player.js
++++ b/app/shared/tv-player.js
+@@ -21,6 +21,7 @@
+     var version = '';
+     var playlistId = null;
+     var timer = null;
++    var stopStageVideoRecovery = function () {};
+     // Schedule-window timeout id. A function must not use this name: `var` would replace it and playback would never start.
+     var stopTimer = null;
+     var activeUntilMs = 0;
+@@ -389,6 +390,7 @@
+     }
+ 
+     function showPair(text) {
++        stopStageVideoRecovery();
+         releasePicture(stage);
+         stopCacheQueue();
+         clearSlideTimer();
+@@ -408,6 +410,7 @@
+     }
+ 
+     function showMessage(text) {
++        stopStageVideoRecovery();
+         releasePicture(stage);
+         stageImage.style.display = 'none';
+         stageVideo.pause();
+@@ -435,6 +438,7 @@
+             return;
+         }
+         Array.prototype.forEach.call(layoutBoard.querySelectorAll('video'), function (video) {
++            if (video.stopRecovery) video.stopRecovery();
+             try {
+                 video.pause();
+                 video.removeAttribute('src');
+@@ -495,6 +499,124 @@
+         host.heldPicture = null;
+     }
+ 
++    function watchVideoRecovery(media, item, host, onTimeout) {
++        var poll;
++        var waitStarted;
++        var deadline;
++        var resumeAt;
++        var stopped = false;
++        var readBlob = false;
++        var tried = Object.create(null);
++        var waitingAt;
++        tried[media.getAttribute('src')] = true;
++
++        function replay() {
++            playVideo(media, function () {
++                if (stopped) return;
++                media.muted = true;
++                playVideo(media);
++            });
++        }
++
++        function ready() {
++            clearInterval(poll);
++            poll = null;
++        }
++
++        function progressed() {
++            if (!stillWaiting() || media.paused || media.seeking || media.readyState < 3 || media.currentTime === waitingAt) return;
++            ready();
++            if (host !== stage || !drawFullFrame) releasePicture(host);
++        }
++
++        function stillWaiting() {
++            return poll != null;
++        }
++
++        function resumePosition() {
++            if (resumeAt > 0 && isFinite(media.duration)) {
++                try { media.currentTime = Math.min(resumeAt, media.duration); } catch (error) {}
++            }
++            resumeAt = 0;
++        }
++
++        function showBuffering() {
++            if (media.readyState >= 2) holdLastPicture(host, media);
++            if (host.heldPicture) return;
++            var status = document.createElement('div');
++            status.textContent = 'Loading video?';
++            status.style.cssText = 'position:absolute;left:0;right:0;bottom:1em;text-align:center;color:white;z-index:5;pointer-events:none';
++            host.heldPicture = status;
++            host.appendChild(status);
++        }
++
++        function checkSource() {
++            var now = Date.now();
++            if (now - waitStarted >= 1500) showBuffering();
++            if (now - waitStarted >= 2000 || media.error) {
++                var local = (nativeCache && nativeCache.local(item.url)) || blobUrlMap[item.url];
++                if (local && !tried[local]) {
++                    tried[local] = true;
++                    resumeAt = media.currentTime || resumeAt;
++                    waitingAt = resumeAt;
++                    deadline = Math.max(deadline, now + 5000);
++                    media.src = local;
++                    try { media.load(); } catch (error) {}
++                    replay();
++                    return;
++                }
++                if (!readBlob && !blobUrlMap[item.url]) {
++                    readBlob = true;
++                    getMediaBlob(item.url, function (blob) {
++                        if (stopped || !blob || blobUrlMap[item.url]) return;
++                        blobUrlMap[item.url] = URL.createObjectURL(blob);
++                    });
++                }
++            }
++            if (now >= deadline) {
++                stop();
++                onTimeout();
++            }
++        }
++
++        function waitForVideo() {
++            if (stopped || stillWaiting() || media.ended) return;
++            waitingAt = media.currentTime;
++            waitStarted = Date.now();
++            deadline = waitStarted + (navigator.onLine === false ? 3000 : 12000);
++            poll = setInterval(checkSource, 500);
++        }
++
++        function failed() {
++            waitForVideo();
++            var position = media.currentTime;
++            if (nativeCache && nativeCache.retryRemote(media, item.url)) {
++                resumeAt = position || resumeAt;
++                waitingAt = resumeAt;
++                tried[item.url] = true;
++                replay();
++            }
++        }
++
++        function stop() {
++            stopped = true;
++            ready();
++            media.removeEventListener('playing', ready);
++            media.removeEventListener('timeupdate', progressed);
++            media.removeEventListener('waiting', waitForVideo);
++            media.removeEventListener('error', failed);
++            media.removeEventListener('loadedmetadata', resumePosition);
++        }
++
++        media.addEventListener('playing', ready);
++        media.addEventListener('timeupdate', progressed);
++        media.addEventListener('waiting', waitForVideo);
++        media.addEventListener('error', failed);
++        media.addEventListener('loadedmetadata', resumePosition);
++        waitForVideo();
++        return { stop: stop, waiting: stillWaiting };
++    }
++
+     function playLayoutZone(zoneEl, zoneItems, fit, align, zoneIndex, unmuted) {
+         if (!zoneItems.length) {
+             return;
+@@ -503,6 +625,7 @@
+         var previous = zoneEl.liveTrack && zoneEl.liveTrack.media;
+         holdLastPicture(zoneEl, previous);
+         if (previous && previous.tagName === 'VIDEO') {
++            previous.stopRecovery();
+             previous.onended = null;
+             previous.onerror = null;
+             previous.pause();
+@@ -521,20 +644,6 @@
+             mediaEl.muted = preview || !unmuted;
+             mediaEl.volume = (volume >= 0 && volume <= 1) ? volume : 1.0;
+             mediaEl.setAttribute('playsinline', '');
+-            mediaEl.onerror = function () {
+-                if (nativeCache && nativeCache.retryRemote(mediaEl, item.url)) return;
+-                if (mediaEl.getAttribute('src') !== blobUrlMap[item.url]) {
+-                    getMediaBlob(item.url, function (blob) {
+-                        if (blob) {
+-                            var bUrl = URL.createObjectURL(blob);
+-                            blobUrlMap[item.url] = bUrl;
+-                            mediaEl.src = bUrl;
+-                            try { mediaEl.load(); } catch (e) {}
+-                            playVideo(mediaEl);
+-                        }
+-                    });
+-                }
+-            };
+         } else {
+             mediaEl = document.createElement('img');
+             mediaEl.src = targetUrl;
+@@ -569,7 +678,9 @@
+         if (mediaEl.complete && mediaEl.naturalWidth) revealZone();
+ 
+         var single = zoneItems.length === 1;
+-        function advance() {
++        var recovery;
++        function advance(failed) {
++            if (failed !== true && recovery && recovery.waiting() && !mediaEl.ended) return;
+             if (preview && boot.liveStateUrl && liveSample && liveSample.version === version && liveSample.status === 'playing') return;
+             if (standby || !playing || !zoneEl.parentNode || zoneEl.liveTrack.media !== mediaEl) return;
+             playLayoutZone(zoneEl, zoneItems, fit, align, zoneIndex + 1, unmuted);
+@@ -602,6 +713,8 @@
+                 var limit = item.duration_seconds ? (item.duration_seconds + 2) * 1000 : 20 * 60 * 1000;
+                 layoutTimers.push(setTimeout(advance, limit));
+             }
++            recovery = watchVideoRecovery(mediaEl, item, zoneEl, function () { advance(true); });
++            mediaEl.stopRecovery = recovery.stop;
+             playVideo(mediaEl, function () {
+                 if (standby || !playing || !zoneEl.parentNode) return;
+                 mediaEl.muted = true;
+@@ -640,6 +753,7 @@
+     }
+ 
+     function applyLayout(payload) {
++        stopStageVideoRecovery();
+         releasePicture(stage);
+         if (!layoutBoard) {
+             showMessage('No content assigned.');
+@@ -916,6 +1030,7 @@
+ 
+     function playCurrent() {
+         if (standby || !playing) return;
++        stopStageVideoRecovery();
+         if (!items.length) {
+             showMessage('No content assigned.');
+             return;
+@@ -945,7 +1060,9 @@
+         var moved = false;
+         preload(index + 1);
+ 
+-        function goNext() {
++        var recovery;
++        function goNext(failed) {
++            if (failed !== true && recovery && recovery.waiting() && !stageVideo.ended) return;
+             if (preview && boot.liveStateUrl && liveSample && liveSample.version === version && liveSample.status === 'playing') return;
+             if (moved || !items.length || standby || !playing) {
+                 return;
+@@ -954,7 +1071,7 @@
+             clearSlideTimer();
+             stageVideo.onended = null;
+ 
+-            if (item && item.play_once) {
++            if (failed !== true && item && item.play_once) {
+                 var isLastPlayOnce = true;
+                 for (var pi = index + 1; pi < items.length; pi++) {
+                     if (items[pi] && items[pi].play_once) {
+@@ -1005,42 +1122,7 @@
+             // Never loop a play_once item even if single
+             stageVideo.loop = !trim && (items.length === 1 && !item.duration_seconds && !item.play_once);
+ 
+-            var triedCache = targetUrl && targetUrl.indexOf('blob:') === 0;
+-            var triedNetwork = !triedCache;
+-            stageVideo.onerror = function videoError(error) {
+-                if (nativeCache && nativeCache.retryRemote(stageVideo, item.url)) { playVideo(stageVideo); return; }
+-                console.error('Video error encountered on item:', item, error);
+-                if (!triedNetwork && item.url) {
+-                    triedNetwork = true;
+-                    retryWith(item.url);
+-                } else if (!triedCache && item.url) {
+-                    triedCache = true;
+-                    getMediaBlob(item.url, function (blob) {
+-                        if (stageVideo.onerror !== videoError || !playing || items[index] !== item) return;
+-                        if (blob) {
+-                            var blobUrl = blobUrlMap[item.url] || URL.createObjectURL(blob);
+-                            blobUrlMap[item.url] = blobUrl;
+-                            retryWith(blobUrl);
+-                        } else {
+-                            skipFailedVideo();
+-                        }
+-                    });
+-                } else {
+-                    skipFailedVideo();
+-                }
+-            };
+-
+-            function retryWith(url) {
+-                stageVideo.src = url;
+-                try { stageVideo.load(); } catch (error) {}
+-                playVideo(stageVideo);
+-            }
+-
+-            function skipFailedVideo() {
+-                clearSlideTimer();
+-                timer = setTimeout(goNext, 2000);
+-            }
+-
++            stageVideo.onerror = null;
+             stageVideo.onloadedmetadata = function () {
+                 fitStageVideo();
+                 if (trim) {
+@@ -1089,6 +1171,13 @@
+                 stageVideo.removeAttribute('height');
+             }
+ 
++            recovery = watchVideoRecovery(stageVideo, item, stage, function () {
++                stageVideo.removeAttribute('src');
++                try { stageVideo.load(); } catch (error) {}
++                goNext(true);
++            });
++            stopStageVideoRecovery = recovery.stop;
++
+             playVideo(stageVideo, function (error) {
+                 if (standby || !playing) return;
+                 console.warn('Video play attempt rejected (autoplay policy), falling back to muted autoplay:', error);

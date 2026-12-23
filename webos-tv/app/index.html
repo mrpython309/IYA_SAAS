@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Annapoorna Signage</title>
+  <link rel="stylesheet" href="shared/tv.css">
+  <link rel="stylesheet" href="shared/studio-playback.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="landscape" data-orientation="landscape">
+  <main id="stage" class="landscape" tabindex="-1" aria-label="Signage playback">
+    <img id="slide" alt="">
+    <video id="clip" playsinline muted preload="auto"></video>
+    <div id="layout-board" hidden></div>
+    <div id="message" role="status" hidden></div>
+  </main>
+
+  <section id="pair" class="tv-panel" aria-labelledby="pair-title" hidden>
+    <div class="tv-card">
+      <h1 id="pair-title">Enter 4-digit passcode</h1>
+      <p class="server">Server: <span id="server-name"></span></p>
+      <output id="passcode" class="passcode" aria-label="Passcode"></output>
+      <div id="keypad" class="keypad" aria-label="Number pad">
+        <button type="button" data-digit="1">1</button>
+        <button type="button" data-digit="2">2</button>
+        <button type="button" data-digit="3">3</button>
+        <button type="button" data-digit="4">4</button>
+        <button type="button" data-digit="5">5</button>
+        <button type="button" data-digit="6">6</button>
+        <button type="button" data-digit="7">7</button>
+        <button type="button" data-digit="8">8</button>
+        <button type="button" data-digit="9">9</button>
+        <button type="button" id="delete-digit" aria-label="Delete digit">Delete</button>
+        <button type="button" data-digit="0">0</button>
+        <button type="button" id="connect">OK</button>
+      </div>
+      <p id="pair-error" role="status"></p>
+    </div>
+  </section>
+
+  <section id="settings" class="tv-panel" aria-labelledby="settings-title" hidden>
+    <div class="tv-card">
+      <h1 id="settings-title">Player settings</h1>
+      <p id="screen-name"></p>
+      <p id="screen-code" class="server"></p>
+      <div id="settings-actions" class="actions">
+        <button type="button" id="resume">Resume playback</button>
+        <button type="button" id="open-unpair">Unpair TV</button>
+        <button type="button" id="exit-player">Exit app</button>
+      </div>
+      <div id="unpair-actions" class="actions" hidden>
+        <p>Unpair this TV? You’ll need a passcode to connect again.</p>
+        <button type="button" id="cancel-unpair">Cancel</button>
+        <button type="button" id="confirm-unpair">Unpair</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="shared/studio-stage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

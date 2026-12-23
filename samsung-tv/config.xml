@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets"
+        xmlns:tizen="http://tizen.org/ns/widgets"
+        id="https://sms.araza.co.in/apps/signage/samsung"
+        version="1.0.2" viewmodes="maximized">
+    <tizen:application id="AnporTV001.Player" package="AnporTV001" required_version="7.0"/>
+    <tizen:profile name="tv-samsung"/>
+    <name>Annapoorna Signage</name>
+    <icon src="icon.png"/>
+    <content src="index.html"/>
+    <access origin="https://sms.araza.co.in" subdomains="false"/>
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+    <tizen:privilege name="http://tizen.org/privilege/download"/>
+    <tizen:privilege name="http://tizen.org/privilege/filesystem.read"/>
+    <tizen:privilege name="http://tizen.org/privilege/filesystem.write"/>
+    <tizen:privilege name="http://tizen.org/privilege/mediastorage"/>
+</widget>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Annapoorna Brand Saffron & Gold Palette -->
+    <color name="annapoorna_saffron">#E65100</color>
+    <color name="annapoorna_amber">#FFB300</color>
+    <color name="annapoorna_gold">#FFA000</color>
+    <color name="annapoorna_maroon">#8D1B1B</color>
+
+    <!-- TV Dark UI Palette -->
+    <color name="tv_background">#0F1115</color>
+    <color name="tv_surface">#1A1D24</color>
+    <color name="tv_surface_variant">#262A34</color>
+    <color name="tv_card_border">#333A48</color>
+    <color name="tv_focus_ring">#FF9800</color>
+    <color name="tv_text_primary">#F4F6F9</color>
+    <color name="tv_text_secondary">#9DA5B4</color>
+    <color name="tv_text_tertiary">#6C7484</color>
+
+    <!-- Status Colors -->
+    <color name="status_online">#2E7D32</color>
+    <color name="status_offline">#C62828</color>
+    <color name="status_warning">#EF6C00</color>
+</resources>

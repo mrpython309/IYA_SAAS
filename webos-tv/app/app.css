@@ -1,0 +1,92 @@
+/* Use explicit edges for TV engines that predate the inset shorthand. */
+#stage, #slide, #clip, #layout-board, #message, .layout-zone img, .layout-zone video {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+#stage:focus { outline: none; }
+#message { font-size: 30px; }
+
+.tv-panel, #pair.tv-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: #0f1115;
+  color: #f5f6f8;
+  font: 22px sans-serif;
+  text-align: center;
+  cursor: auto;
+}
+
+#settings.tv-panel { background: rgba(8, 10, 14, .88); }
+.tv-panel[hidden], #pair.tv-panel[hidden], .actions[hidden] { display: none; }
+
+.tv-card {
+  box-sizing: border-box;
+  width: 500px;
+  max-width: 94vw;
+  padding: 25px 32px;
+  border: 2px solid #394253;
+  border-radius: 22px;
+  background: #19202c;
+}
+
+.tv-card h1, #pair .tv-card h1 {
+  margin: 0 0 10px;
+  color: #ffbb3a;
+  font-size: 29px;
+  letter-spacing: normal;
+}
+
+.tv-card p { margin: 8px 0; overflow-wrap: break-word; }
+.tv-card .server { color: #c7d0dd; font-size: 20px; }
+
+.passcode {
+  display: block;
+  margin: 17px 0;
+  color: #fff;
+  font: 44px monospace;
+  letter-spacing: .14em;
+  white-space: pre;
+}
+
+.keypad {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0 -4px;
+}
+
+.tv-card button, #pair .tv-card button {
+  box-sizing: border-box;
+  min-height: 50px;
+  padding: 8px;
+  border: 2px solid #465468;
+  border-radius: 10px;
+  background: #263244;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.keypad button { width: 29%; margin: 4px; }
+.actions button { display: block; width: 100%; margin: 10px 0 0; }
+
+.tv-card button:focus, #pair .tv-card button:focus {
+  outline: 3px solid #fff4dd;
+  outline-offset: 2px;
+  border-color: #ffb300;
+  background: #ffb300;
+  color: #17130b;
+}
+
+#pair-error { margin: 10px 0 0; font-size: 19px; }

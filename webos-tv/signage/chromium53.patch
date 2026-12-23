@@ -1,0 +1,1073 @@
+diff --git a/app/app.css b/app/app.css
+index e33f165..17ed9d7 100644
+--- a/app/app.css
++++ b/app/app.css
+@@ -1,11 +1,3 @@
+-/* Use explicit edges for TV engines that predate the inset shorthand. */
+-#stage, #slide, #clip, #layout-board, #message, .layout-zone img, .layout-zone video {
+-  top: 0;
+-  right: 0;
+-  bottom: 0;
+-  left: 0;
+-}
+-
+ #stage:focus { outline: none; }
+ #message { font-size: 30px; }
+ 
+diff --git a/app/app.js b/app/app.js
+index bf14bce..c7b972b 100644
+--- a/app/app.js
++++ b/app/app.js
+@@ -4,12 +4,14 @@
+ 
+     var server = 'https://sms.araza.co.in';
+     var sessionKey = 'anpor.webos.pairing.v1';
++    var cropCorrectionKey = 'anpor.webos.full-frame-rendering.v1';
+     var pair = document.getElementById('pair');
+     var panel = document.getElementById('settings');
+     var settingsActions = document.getElementById('settings-actions');
+     var unpairActions = document.getElementById('unpair-actions');
+     var pairStatus = document.getElementById('pair-error');
+     var passcode = document.getElementById('passcode');
++    var cropCorrectionButton = document.getElementById('video-crop-correction');
+     var stage = document.getElementById('stage');
+     var message = document.getElementById('message');
+     var keypad = document.getElementById('keypad');
+@@ -17,6 +19,21 @@
+     var code = '';
+     var pairing = false;
+     var session = readSession();
++    var correctVideoCrop = readVideoCropCorrection();
++
++    function readVideoCropCorrection() {
++        try {
++            var saved = localStorage.getItem(cropCorrectionKey);
++            if (saved === 'on' || saved === 'off') return saved === 'on';
++        } catch (error) {}
++
++        return true;
++    }
++
++    function updateCropCorrectionButton() {
++        cropCorrectionButton.textContent = 'Full-frame rendering: ' + (correctVideoCrop ? 'On' : 'Off');
++        cropCorrectionButton.setAttribute('aria-pressed', String(correctVideoCrop));
++    }
+ 
+     function validSession(value) {
+         return value && value.server === server &&
+@@ -57,7 +74,13 @@
+         try {
+             return new URL(url, server + '/').href;
+         } catch (error) {
+-            return url;
++            var resolver = document.implementation.createHTMLDocument('');
++            var base = resolver.createElement('base');
++            base.href = server + '/';
++            resolver.head.appendChild(base);
++            var link = resolver.createElement('a');
++            link.href = url;
++            return link.href;
+         }
+     }
+ 
+@@ -90,6 +113,7 @@
+             orientation: value.orientation,
+             playerSource: 'device',
+             fullscreen: false,
++            correctVideoCrop: correctVideoCrop,
+             contentUrl: screenApi + '/content',
+             liveStateUrl: screenApi + '/live-state',
+             acknowledgeUrl: screenApi + '/acknowledge',
+@@ -233,20 +257,58 @@
+     document.getElementById('delete-digit').addEventListener('click', removeDigit);
+     document.getElementById('connect').addEventListener('click', submitCode);
+     document.getElementById('resume').addEventListener('click', closeSettings);
++    cropCorrectionButton.addEventListener('click', function () {
++        correctVideoCrop = !correctVideoCrop;
++        try {
++            localStorage.setItem(cropCorrectionKey, correctVideoCrop ? 'on' : 'off');
++        } catch (error) {}
++        var player = window.ANPOR_TV;
++        if (player) {
++            player.correctVideoCrop = correctVideoCrop;
++            if (player.updateVideoSize) player.updateVideoSize();
++        }
++        updateCropCorrectionButton();
++        closeSettings();
++    });
++    updateCropCorrectionButton();
+     document.getElementById('open-unpair').addEventListener('click', function () { showUnpairConfirmation(true); });
+     document.getElementById('cancel-unpair').addEventListener('click', function () { showUnpairConfirmation(false); });
+     document.getElementById('confirm-unpair').addEventListener('click', function () { returnToPairing(false); });
+-    document.getElementById('exit-player').addEventListener('click', function () { window.close(); });
++    var closing = false;
++    function closeApp() {
++        if (closing) return;
++        closing = true;
++        var player = window.ANPOR_TV;
++        if (!player || !player.beforeClose) {
++            window.close();
++            return;
++        }
++        var deadline = setTimeout(finish, 1000);
++        function finish() {
++            if (!deadline) return;
++            clearTimeout(deadline);
++            deadline = null;
++            window.close();
++        }
++        player.beforeClose(finish);
++    }
++    document.getElementById('exit-player').addEventListener('click', closeApp);
+ 
+     document.addEventListener('keydown', function (event) {
+         var key = event.keyCode;
++        var focused = document.activeElement;
++        if (key === 13 && (!pair.hidden || !panel.hidden) && focused && focused.tagName === 'BUTTON') {
++            event.preventDefault();
++            if (!event.repeat) focused.click();
++            return;
++        }
+         if (key === 461 || key === 27 || key === 8) {
+             event.preventDefault();
+             event.stopImmediatePropagation();
+             if (event.repeat) return;
+             if (!pair.hidden) {
+                 if (key === 8 || code.length) removeDigit();
+-                else if (!pairing) window.close();
++                else if (!pairing) closeApp();
+             } else if (!unpairActions.hidden) {
+                 showUnpairConfirmation(false);
+             } else if (!panel.hidden) {
+diff --git a/app/shared/studio-playback.css b/app/shared/studio-playback.css
+index 1b8be9c..40b961c 100644
+--- a/app/shared/studio-playback.css
++++ b/app/shared/studio-playback.css
+@@ -1,6 +1,9 @@
+ .studio-overlays {
+     position: absolute;
+-    inset: 0;
++    top: 0;
++    right: 0;
++    bottom: 0;
++    left: 0;
+     z-index: 4;
+     overflow: hidden;
+     pointer-events: none;
+@@ -49,10 +52,11 @@
+ .calorie-header {
+     display: flex;
+     align-items: center;
+-    gap: 10px;
+     margin-bottom: 8px;
+ }
+ 
++.calorie-header > * + * { margin-left: 10px; }
++
+ .calorie-flame-icon {
+     font-size: 22px;
+ }
+@@ -86,7 +90,6 @@
+ .calorie-macros-row {
+     display: flex;
+     align-items: center;
+-    gap: 8px;
+     padding-top: 6px;
+     border-top: 1px solid rgba(255, 255, 255, 0.1);
+     font-size: 11px;
+@@ -100,6 +103,8 @@
+     font-weight: 600;
+ }
+ 
++.calorie-macros-row > * + * { margin-left: 8px; }
++
+ @keyframes animFadeIn { from { opacity: 0; } to { opacity: 1; } }
+ @keyframes animFadeOut { from { opacity: 1; } to { opacity: 0; } }
+ @keyframes animSlideLeft { from { transform: translateX(100%); } to { transform: translateX(0); } }
+diff --git a/app/shared/studio-stage.js b/app/shared/studio-stage.js
+--- a/app/shared/studio-stage.js
++++ b/app/shared/studio-stage.js
+@@ -41,13 +41,16 @@
+         return 'rotate(' + (adj.rotation || 0) + 'deg) scale(' + (scaleX * zoomScale * fitScale) + ', ' + (scaleY * zoomScale * fitScale) + ')';
+     }
+ 
+-    function mediaFilterCss(adj, blurScale) {
++    function mediaFilterCss(adj, blurScale, omitNeutral) {
+         adj = adj || {};
+         var b = adj.brightness !== undefined ? adj.brightness : 100;
+         var c = adj.contrast !== undefined ? adj.contrast : 100;
+         var s = adj.saturation !== undefined ? adj.saturation : 100;
+         var bl = (Number(adj.blur) || 0) * (blurScale || 1);
+         var o = adj.opacity !== undefined ? adj.opacity : 100;
++        if (omitNeutral && Number(b) === 100 && Number(c) === 100 && Number(s) === 100 && bl === 0 && Number(o) === 100) {
++            return '';
++        }
+         return 'brightness(' + b + '%) contrast(' + c + '%) saturate(' + s + '%) blur(' + bl + 'px) opacity(' + o + '%)';
+     }
+ 
+@@ -148,7 +151,10 @@
+         var img = document.createElement('img');
+         img.className = 'studio-layer-image';
+         img.alt = '';
+-        img.src = layer.url || '/images/annapoorna-logo.png';
++        var remote = layer.url || '/images/annapoorna-logo.png';
++        var cache = window.AnporOfflineMedia;
++        img.onerror = function () { if (cache) cache.retryRemote(img, remote); };
++        img.src = (cache && cache.local(remote)) || remote;
+         img.style.opacity = String((layer.opacity !== undefined ? layer.opacity : 100) / 100);
+         return img;
+     }
+@@ -226,8 +232,12 @@
+         if (isVideo) {
+             var scaleX = videoAdj.flipH ? -1 : 1;
+             var scaleY = videoAdj.flipV ? -1 : 1;
+-            el.style.transform = 'rotate(' + (videoAdj.rotation || 0) + 'deg) scale(' + scaleX + ', ' + scaleY + ')';
+-            el.style.filter = mediaFilterCss(videoAdj, blurScale);
++            var rotation = Number(videoAdj.rotation) || 0;
++            // Keep unadjusted video on the native rendering path on older webOS displays.
++            el.style.transform = rotation % 360 === 0 && scaleX === 1 && scaleY === 1
++                ? ''
++                : 'rotate(' + rotation + 'deg) scale(' + scaleX + ', ' + scaleY + ')';
++            el.style.filter = mediaFilterCss(videoAdj, blurScale, true);
+         } else {
+             el.style.transform = imageAdjustTransform(imageAdj, stageAspectNumber(studio.aspectRatio), fit);
+             el.style.filter = mediaFilterCss(videoAdj.brightness !== undefined ? videoAdj : imageAdj, blurScale);
+diff --git a/app/shared/tv-player.js b/app/shared/tv-player.js
+index a263d3d..e2fdd5b 100644
+--- a/app/shared/tv-player.js
++++ b/app/shared/tv-player.js
+@@ -1,5 +1,6 @@
+ (function () {
+     var boot = window.ANPOR_TV || {};
++    var nativeCache = !boot.preview && window.AnporOfflineMedia;
+     var stage = document.getElementById('stage');
+     var stageImage = document.getElementById('slide');
+     var stageVideo = document.getElementById('clip');
+@@ -75,10 +76,25 @@
+                 try { media.currentTime = Math.max(0, target); } catch (error) {}
+             }
+             if (track.paused) media.pause();
+-            else media.play().catch(function () {});
++            else playVideo(media);
+         }
+         if (media.readyState >= 1) seek();
+-        else media.addEventListener('loadedmetadata', seek, { once: true });
++        else media.addEventListener('loadedmetadata', function onMetadata() {
++            if (typeof media.removeEventListener === 'function') media.removeEventListener('loadedmetadata', onMetadata);
++            seek();
++        });
++    }
++
++    function playVideo(media, onRejected) {
++        var handleRejection = onRejected || function () {};
++        var attempt;
++        try {
++            attempt = media.play();
++        } catch (error) {
++            handleRejection(error);
++            return;
++        }
++        if (attempt && typeof attempt.catch === 'function') attempt.catch(handleRejection);
+     }
+ 
+     function followLive() {
+@@ -134,12 +150,13 @@
+             callback(mediaDb);
+             return;
+         }
+-        if (!window.indexedDB) {
+-            callback(null);
+-            return;
+-        }
+         try {
+-            var req = window.indexedDB.open('anpor_tv_media_db', 1);
++            var indexedDb = window.indexedDB;
++            if (!indexedDb) {
++                callback(null);
++                return;
++            }
++            var req = indexedDb.open('anpor_tv_media_db', 1);
+             req.onupgradeneeded = function (e) {
+                 var db = e.target.result;
+                 if (!db.objectStoreNames.contains('media_blobs')) {
+@@ -234,6 +251,22 @@
+ 
+     var cacheQueue = [];
+     var cacheInProgress = false;
++    var cacheTimer = null;
++
++    function scheduleCache(delay) {
++        clearTimeout(cacheTimer);
++        if (!cacheQueue.length || standby) return;
++        cacheTimer = setTimeout(function () {
++            cacheTimer = null;
++            processCacheQueue();
++        }, delay);
++    }
++
++    function stopCacheQueue() {
++        clearTimeout(cacheTimer);
++        cacheTimer = null;
++        cacheQueue = [];
++    }
+ 
+     function processCacheQueue() {
+         if (cacheInProgress || !cacheQueue.length) return;
+@@ -249,7 +282,7 @@
+                     blobUrlMap[nextItem.url] = URL.createObjectURL(existingBlob);
+                 }
+                 cacheInProgress = false;
+-                setTimeout(processCacheQueue, 500);
++                scheduleCache(500);
+                 return;
+             }
+             downloadMediaBlob(nextItem.url, nextItem.type, function (downloadedBlob) {
+@@ -260,20 +293,21 @@
+                     }
+                 }
+                 cacheInProgress = false;
+-                setTimeout(processCacheQueue, 500);
++                scheduleCache(500);
+             });
+         });
+     }
+ 
+     function cachePlaylistMedia(itemList) {
+         if (preview || !itemList || !itemList.length) return;
++        if (nativeCache) nativeCache.sync(itemList);
+         cacheQueue = [];
+         itemList.forEach(function (it) {
+-            if (it && it.url && !blobUrlMap[it.url]) {
++            if (it && it.url && !blobUrlMap[it.url] && !(nativeCache && nativeCache.supports(it.url))) {
+                 cacheQueue.push(it);
+             }
+         });
+-        setTimeout(processCacheQueue, 1500);
++        scheduleCache(1500);
+     }
+ 
+     function pruneUnusedMedia(activeUrls) {
+@@ -355,6 +389,8 @@
+     }
+ 
+     function showPair(text) {
++        releasePicture(stage);
++        stopCacheQueue();
+         clearSlideTimer();
+         clearStopTimer();
+         clearLayoutBoard();
+@@ -372,6 +408,7 @@
+     }
+ 
+     function showMessage(text) {
++        releasePicture(stage);
+         stageImage.style.display = 'none';
+         stageVideo.pause();
+         stageVideo.removeAttribute('src');
+@@ -397,7 +434,7 @@
+         if (!layoutBoard) {
+             return;
+         }
+-        layoutBoard.querySelectorAll('video').forEach(function (video) {
++        Array.prototype.forEach.call(layoutBoard.querySelectorAll('video'), function (video) {
+             try {
+                 video.pause();
+                 video.removeAttribute('src');
+@@ -408,14 +445,40 @@
+         layoutBoard.hidden = true;
+     }
+ 
++    var rotationRequest;
++
++    function readPanelRotation() {
++        if (window.innerWidth <= window.innerHeight || !window.PalmServiceBridge || rotationRequest) return;
++        // Same read-only setting used by LG's getNativePortraitMode on Signage 4.1.
++        try {
++            rotationRequest = new window.PalmServiceBridge();
++            rotationRequest.onservicecallback = function (message) {
++                try {
++                    var reply = JSON.parse(message);
++                    if (reply.returnValue && reply.settings) {
++                        stage.setAttribute('data-panel-rotation', String(reply.settings.screenRotation));
++                    }
++                } catch (error) {
++                    // Keep the default clockwise mount if the setting is unavailable.
++                } finally {
++                    rotationRequest = null;
++                }
++            };
++            rotationRequest.call('luna://com.webos.service.commercial.signage.storageservice/settings/get',
++                JSON.stringify({ category: 'option', keys: ['screenRotation'] }));
++        } catch (error) {
++            rotationRequest = null;
++        }
++    }
++
+     function applyOrientation(orient) {
+         orient = (orient || 'landscape').toLowerCase();
++        if (stage.className === orient && document.body.className === orient + (preview ? ' preview' : '')) return;
+         document.body.className = orient + (preview ? ' preview' : '');
+         document.body.setAttribute('data-orientation', orient);
+-        var stageElem = document.getElementById('stage');
+-        if (stageElem) {
+-            stageElem.className = orient;
+-        }
++        stage.className = orient;
++        if (orient === 'portrait') readPanelRotation();
++        fitStageVideo();
+     }
+ 
+     function zoneObjectPosition(align) {
+@@ -426,13 +489,56 @@
+         return 'center center';
+     }
+ 
++    // Keep a snapshot in front of the single decoder while the next source opens.
++    function holdLastPicture(host, media) {
++        if (host.heldPicture || !media || !host.clientWidth) return;
++        var width = media.videoWidth || media.naturalWidth || (media.tagName === 'CANVAS' && media.width);
++        var height = media.videoHeight || media.naturalHeight || (media.tagName === 'CANVAS' && media.height);
++        if (!width || !height) return;
++        var snapshot = document.createElement('canvas');
++        var scale = Math.min(1, 1920 / Math.max(width, height));
++        snapshot.width = Math.max(1, Math.round(width * scale));
++        snapshot.height = Math.max(1, Math.round(height * scale));
++        try {
++            snapshot.getContext('2d').drawImage(media, 0, 0, snapshot.width, snapshot.height);
++        } catch (error) {
++            return;
++        }
++        snapshot.style.cssText = media.style.cssText;
++        snapshot.style.position = 'absolute';
++        snapshot.style.display = 'block';
++        var cover = document.createElement('div');
++        cover.style.cssText = 'position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;background:black;pointer-events:none;z-index:5';
++        cover.appendChild(snapshot);
++        var overlays = host.querySelector('.studio-overlays');
++        if (overlays && overlays.childElementCount) cover.appendChild(overlays.cloneNode(true));
++        host.heldPicture = cover;
++        host.appendChild(cover);
++    }
++
++    function releasePicture(host) {
++        var cover = host.heldPicture;
++        if (cover && cover.parentNode === host) host.removeChild(cover);
++        host.heldPicture = null;
++    }
++
+     function playLayoutZone(zoneEl, zoneItems, fit, align, zoneIndex, unmuted) {
+         if (!zoneItems.length) {
+             return;
+         }
+         var item = zoneItems[zoneIndex % zoneItems.length];
++        var previous = zoneEl.liveTrack && zoneEl.liveTrack.media;
++        holdLastPicture(zoneEl, previous);
++        if (previous && previous.tagName === 'VIDEO') {
++            previous.onended = null;
++            previous.onerror = null;
++            previous.pause();
++            previous.removeAttribute('src');
++            previous.load();
++        }
+         zoneEl.innerHTML = '';
+-        var targetUrl = blobUrlMap[item.url] || item.url;
++        if (zoneEl.heldPicture) zoneEl.appendChild(zoneEl.heldPicture);
++        var targetUrl = (nativeCache && nativeCache.local(item.url)) || blobUrlMap[item.url] || item.url;
+         var mediaEl;
+         if (item.type === 'video') {
+             mediaEl = document.createElement('video');
+@@ -443,6 +549,7 @@
+             mediaEl.volume = (volume >= 0 && volume <= 1) ? volume : 1.0;
+             mediaEl.setAttribute('playsinline', '');
+             mediaEl.onerror = function () {
++                if (nativeCache && nativeCache.retryRemote(mediaEl, item.url)) return;
+                 if (mediaEl.getAttribute('src') !== blobUrlMap[item.url]) {
+                     getMediaBlob(item.url, function (blob) {
+                         if (blob) {
+@@ -450,7 +557,7 @@
+                             blobUrlMap[item.url] = bUrl;
+                             mediaEl.src = bUrl;
+                             try { mediaEl.load(); } catch (e) {}
+-                            mediaEl.play().catch(function () {});
++                            playVideo(mediaEl);
+                         }
+                     });
+                 }
+@@ -460,6 +567,7 @@
+             mediaEl.src = targetUrl;
+             mediaEl.alt = item.name || '';
+             mediaEl.onerror = function () {
++                if (nativeCache && nativeCache.retryRemote(mediaEl, item.url)) return;
+                 if (mediaEl.getAttribute('src') !== blobUrlMap[item.url]) {
+                     getMediaBlob(item.url, function (blob) {
+                         if (blob) {
+@@ -481,10 +589,16 @@
+             AnporStudio.apply(zoneEl, mediaEl, studio, { fitFallback: fit });
+         }
+ 
++        function revealZone() {
++            if (zoneEl.liveTrack.media === mediaEl) releasePicture(zoneEl);
++        }
++        mediaEl.addEventListener(item.type === 'video' ? 'playing' : 'load', revealZone);
++        if (mediaEl.complete && mediaEl.naturalWidth) revealZone();
++
+         var single = zoneItems.length === 1;
+         function advance() {
+             if (preview && boot.liveStateUrl && liveSample && liveSample.version === version && liveSample.status === 'playing') return;
+-            if (standby || !playing || !zoneEl.parentNode) return;
++            if (standby || !playing || !zoneEl.parentNode || zoneEl.liveTrack.media !== mediaEl) return;
+             playLayoutZone(zoneEl, zoneItems, fit, align, zoneIndex + 1, unmuted);
+         }
+ 
+@@ -515,14 +629,11 @@
+                 var limit = item.duration_seconds ? (item.duration_seconds + 2) * 1000 : 20 * 60 * 1000;
+                 layoutTimers.push(setTimeout(advance, limit));
+             }
+-            var playAttempt = mediaEl.play();
+-            if (playAttempt && playAttempt.catch) {
+-                playAttempt.catch(function () {
+-                    if (standby || !playing || !zoneEl.parentNode) return;
+-                    mediaEl.muted = true;
+-                    mediaEl.play().catch(function () {});
+-                });
+-            }
++            playVideo(mediaEl, function () {
++                if (standby || !playing || !zoneEl.parentNode) return;
++                mediaEl.muted = true;
++                playVideo(mediaEl);
++            });
+         } else if (!single) {
+             var seconds = item.duration_seconds || boot.defaultImageDuration || 10;
+             layoutTimers.push(setTimeout(advance, seconds * 1000));
+@@ -556,6 +667,7 @@
+     }
+ 
+     function applyLayout(payload) {
++        releasePicture(stage);
+         if (!layoutBoard) {
+             showMessage('No content assigned.');
+             playing = false;
+@@ -580,7 +692,7 @@
+             volume = 1.0;
+         }
+         var orient = (payload.layout && payload.layout.orientation) || (payload.screen && payload.screen.orientation);
+-        applyOrientation(orient);
++        applyOrientation(payload.screen && payload.screen.orientation === 'portrait' ? 'portrait' : orient);
+         var versionChanged = version !== '' && payload.version && payload.version !== version;
+         version = payload.version || version;
+         writeStorage(cacheKey, JSON.stringify(payload));
+@@ -613,6 +725,7 @@
+     function enterStandby(payload) {
+         standby = true;
+         playing = false;
++        stopCacheQueue();
+         clearSlideTimer();
+         clearStopTimer();
+         clearLayoutBoard();
+@@ -692,11 +805,7 @@
+ 
+         // Dynamically apply orientation (landscape or portrait)
+         if (payload.screen && payload.screen.orientation) {
+-            var orient = payload.screen.orientation.toLowerCase();
+-            document.body.className = orient + (preview ? ' preview' : '');
+-            document.body.setAttribute('data-orientation', orient);
+-            var stageElem = document.getElementById('stage');
+-            if (stageElem) stageElem.className = orient;
++            applyOrientation(payload.screen.orientation);
+         }
+ 
+         writeStorage(cacheKey, JSON.stringify(payload));
+@@ -745,6 +854,93 @@
+         }).join('|');
+     }
+ 
++    var frameCanvas = document.getElementById('full-video-frame');
++    var frameContext = null;
++    var frameRequest = 0;
++    var drawFullFrame = false;
++    var lastFrameTime = -1;
++
++    function clearVideoFrame() {
++        if (frameRequest) window.cancelAnimationFrame(frameRequest);
++        frameRequest = 0;
++        lastFrameTime = -1;
++        if (frameCanvas) frameCanvas.hidden = true;
++    }
++
++    function paintVideoFrame() {
++        frameRequest = 0;
++        if (!drawFullFrame || stageVideo.style.display !== 'block' || stageVideo.readyState < 2) {
++            clearVideoFrame();
++            return;
++        }
++        if (stageVideo.currentTime !== lastFrameTime && stageVideo.videoWidth && stageVideo.videoHeight) {
++            try {
++                frameContext.drawImage(stageVideo, 0, 0, stageVideo.videoWidth, stageVideo.videoHeight,
++                    0, 0, frameCanvas.width, frameCanvas.height);
++                frameCanvas.hidden = false;
++                releasePicture(stage);
++                lastFrameTime = stageVideo.currentTime;
++            } catch (error) {
++                drawFullFrame = false;
++                clearVideoFrame();
++                releasePicture(stage);
++                return;
++            }
++        }
++        if (!stageVideo.paused && !stageVideo.ended) queueVideoFrame();
++    }
++
++    function queueVideoFrame() {
++        if (drawFullFrame && !frameRequest) frameRequest = window.requestAnimationFrame(paintVideoFrame);
++    }
++
++    function fitStageVideo() {
++        drawFullFrame = false;
++        clearVideoFrame();
++        var item = items[index];
++        if (!playing || standby || !item || item.type !== 'video' || stageVideo.style.display !== 'block') return false;
++        var studio = item.studio || {};
++        if (studio.fitMode === 'cover' || studio.fitMode === 'fill' || (studio.crop && studio.crop.active)
++            || studio.videoAnimation || stageVideo.style.transform || stageVideo.style.filter) return false;
++
++        // Give older webOS video planes numeric dimensions in the stage coordinate space.
++        var stageWidth = stage.clientWidth;
++        var stageHeight = stage.clientHeight;
++        if (!stageWidth || !stageHeight) return false;
++        var width = stageWidth;
++        var height = stageHeight;
++        if (stageVideo.readyState >= 1 && stageVideo.videoWidth && stageVideo.videoHeight) {
++            var scale = Math.min(stageWidth / stageVideo.videoWidth, stageHeight / stageVideo.videoHeight);
++            width = Math.max(1, Math.round(stageVideo.videoWidth * scale));
++            height = Math.max(1, Math.round(stageVideo.videoHeight * scale));
++        }
++
++        stageVideo.width = width;
++        stageVideo.height = height;
++        stageVideo.style.width = width + 'px';
++        stageVideo.style.height = height + 'px';
++        stageVideo.style.left = Math.round((stageWidth - width) / 2) + 'px';
++        stageVideo.style.top = Math.round((stageHeight - height) / 2) + 'px';
++
++        if (boot.correctVideoCrop && frameCanvas && window.requestAnimationFrame) {
++            frameContext = frameContext || frameCanvas.getContext('2d');
++            if (frameContext) {
++                var rasterScale = Math.min(1, 1920 / Math.max(width, height));
++                var rasterWidth = Math.max(1, Math.round(width * rasterScale));
++                var rasterHeight = Math.max(1, Math.round(height * rasterScale));
++                if (frameCanvas.width !== rasterWidth) frameCanvas.width = rasterWidth;
++                if (frameCanvas.height !== rasterHeight) frameCanvas.height = rasterHeight;
++                frameCanvas.style.width = stageVideo.style.width;
++                frameCanvas.style.height = stageVideo.style.height;
++                frameCanvas.style.left = stageVideo.style.left;
++                frameCanvas.style.top = stageVideo.style.top;
++                drawFullFrame = true;
++                queueVideoFrame();
++            }
++        }
++        return true;
++    }
++
+     function playCurrent() {
+         if (standby || !playing) return;
+         if (!items.length) {
+@@ -755,6 +951,11 @@
+         stageVideo.onended = null;
+         stageVideo.ontimeupdate = null;
+         var item = items[index];
++        if (stageVideo.style.display === 'block') {
++            holdLastPicture(stage, frameCanvas && !frameCanvas.hidden ? frameCanvas : stageVideo);
++        } else if (stageImage.style.display === 'block') {
++            holdLastPicture(stage, stageImage);
++        }
+         itemStartedAt = Date.now();
+         try {
+             if (window.parent && window.parent !== window && item && item.name) {
+@@ -817,7 +1018,8 @@
+             playCurrent();
+         }
+ 
+-        var targetUrl = (navigator.onLine === false && blobUrlMap[item.url]) ? blobUrlMap[item.url] : (item.url || blobUrlMap[item.url]);
++        var targetUrl = (nativeCache && nativeCache.local(item.url)) ||
++            ((navigator.onLine === false && blobUrlMap[item.url]) ? blobUrlMap[item.url] : (item.url || blobUrlMap[item.url]));
+ 
+         if (item.type === 'video') {
+             stageImage.style.display = 'none';
+@@ -830,40 +1032,44 @@
+             // Never loop a play_once item even if single
+             stageVideo.loop = !trim && (items.length === 1 && !item.duration_seconds && !item.play_once);
+ 
+-            stageVideo.onerror = function (e) {
+-                console.error('Video error encountered on item:', item, e);
+-                var currentSrc = stageVideo.currentSrc || stageVideo.src || stageVideo.getAttribute('src') || '';
+-                // 1. If error occurred while playing blob URL, fall back immediately to direct network URL
+-                if (currentSrc.indexOf('blob:') === 0 && item.url) {
+-                    console.warn('Blob playback error; falling back to direct network URL:', item.url);
+-                    delete blobUrlMap[item.url];
+-                    stageVideo.src = item.url;
+-                    try { stageVideo.load(); } catch (loadErr) {}
+-                    stageVideo.play().catch(function () {});
+-                    return;
+-                }
+-                // 2. If error occurred while playing network URL (e.g. offline), try cached blob
+-                if (currentSrc.indexOf('blob:') !== 0) {
++            var triedCache = targetUrl && targetUrl.indexOf('blob:') === 0;
++            var triedNetwork = !triedCache;
++            stageVideo.onerror = function videoError(error) {
++                if (nativeCache && nativeCache.retryRemote(stageVideo, item.url)) { playVideo(stageVideo); return; }
++                console.error('Video error encountered on item:', item, error);
++                if (!triedNetwork && item.url) {
++                    triedNetwork = true;
++                    retryWith(item.url);
++                } else if (!triedCache && item.url) {
++                    triedCache = true;
+                     getMediaBlob(item.url, function (blob) {
++                        if (stageVideo.onerror !== videoError || !playing || items[index] !== item) return;
+                         if (blob) {
+-                            var bUrl = URL.createObjectURL(blob);
+-                            blobUrlMap[item.url] = bUrl;
+-                            console.log('Network offline; falling back to cached offline blob for item:', item.url);
+-                            stageVideo.src = bUrl;
+-                            try { stageVideo.load(); } catch (loadErr) {}
+-                            stageVideo.play().catch(function () {});
+-                            return;
++                            var blobUrl = blobUrlMap[item.url] || URL.createObjectURL(blob);
++                            blobUrlMap[item.url] = blobUrl;
++                            retryWith(blobUrl);
++                        } else {
++                            skipFailedVideo();
+                         }
+-                        clearSlideTimer();
+-                        timer = setTimeout(goNext, 2000);
+                     });
+-                    return;
++                } else {
++                    skipFailedVideo();
+                 }
++            };
++
++            function retryWith(url) {
++                stageVideo.src = url;
++                try { stageVideo.load(); } catch (error) {}
++                playVideo(stageVideo);
++            }
++
++            function skipFailedVideo() {
+                 clearSlideTimer();
+                 timer = setTimeout(goNext, 2000);
+-            };
++            }
+ 
+             stageVideo.onloadedmetadata = function () {
++                fitStageVideo();
+                 if (trim) {
+                     try { stageVideo.currentTime = trim.start; } catch (error) {}
+                 }
+@@ -881,7 +1087,7 @@
+                     if (stageVideo.currentTime >= trim.end - 0.05) {
+                         if (loopInsideTrim) {
+                             try { stageVideo.currentTime = trim.start; } catch (error) {}
+-                            stageVideo.play().catch(function () {});
++                            playVideo(stageVideo);
+                         } else {
+                             goNext();
+                         }
+@@ -905,19 +1111,20 @@
+             if (window.AnporStudio) {
+                 AnporStudio.apply(stage, stageVideo, studio, { fitFallback: 'contain' });
+             }
++            if (!fitStageVideo()) {
++                stageVideo.removeAttribute('width');
++                stageVideo.removeAttribute('height');
++            }
+ 
+-            var playAttempt = stageVideo.play();
+-            if (playAttempt && playAttempt.catch) {
+-                playAttempt.catch(function (err) {
+-                    if (standby || !playing) return;
+-                    console.warn('Video play attempt rejected (autoplay policy), falling back to muted autoplay:', err);
+-                    stageVideo.defaultMuted = true;
+-                    stageVideo.muted = true;
+-                    stageVideo.play().catch(function (e) {
+-                        console.error('Video play failed even when muted:', e);
+-                    });
++            playVideo(stageVideo, function (error) {
++                if (standby || !playing) return;
++                console.warn('Video play attempt rejected (autoplay policy), falling back to muted autoplay:', error);
++                stageVideo.defaultMuted = true;
++                stageVideo.muted = true;
++                playVideo(stageVideo, function (mutedError) {
++                    console.error('Video play failed even when muted:', mutedError);
+                 });
+-            }
++            });
+ 
+             if (!stageVideo.loop && !loopInsideTrim) {
+                 stageVideo.onended = goNext;
+@@ -934,6 +1141,7 @@
+             stageImage.style.display = 'block';
+             stageImage.src = targetUrl;
+             stageImage.onerror = function () {
++                if (nativeCache && nativeCache.retryRemote(stageImage, item.url)) return;
+                 if (stageImage.getAttribute('src') !== blobUrlMap[item.url]) {
+                     getMediaBlob(item.url, function (blob) {
+                         if (blob) {
+@@ -960,7 +1168,7 @@
+         if (item) {
+             if (item.type !== 'video') {
+                 var image = new Image();
+-                image.src = blobUrlMap[item.url] || item.url;
++                image.src = (nativeCache && nativeCache.local(item.url)) || blobUrlMap[item.url] || item.url;
+             } else if (!blobUrlMap[item.url]) {
+                 getMediaBlob(item.url, function (blob) {
+                     if (blob && !blobUrlMap[item.url]) {
+@@ -972,6 +1180,8 @@
+     }
+ 
+     function clearCache() {
++        if (nativeCache) nativeCache.sync([]);
++        stopCacheQueue();
+         try {
+             window.localStorage.removeItem(cacheKey);
+         } catch (error) {}
+@@ -1066,13 +1276,7 @@
+                     }
+                     var screenOrient = (payload.screen && payload.screen.orientation) || payload.orientation;
+                     if (screenOrient) {
+-                        var orient = screenOrient.toLowerCase();
+-                        if (document.body.getAttribute('data-orientation') !== orient) {
+-                            document.body.className = orient + (preview ? ' preview' : '');
+-                            document.body.setAttribute('data-orientation', orient);
+-                            var stageElem = document.getElementById('stage');
+-                            if (stageElem) stageElem.className = orient;
+-                        }
++                        applyOrientation(screenOrient);
+                     }
+                     if ((payload.playback === 'empty' || payload.playback === 'disabled') && playing) {
+                         applyPayload(payload, false);
+@@ -1173,11 +1377,7 @@
+     }
+ 
+     if (boot.orientation) {
+-        var initialOrient = boot.orientation.toLowerCase();
+-        document.body.className = initialOrient + (preview ? ' preview' : '');
+-        document.body.setAttribute('data-orientation', initialOrient);
+-        var stageElem = document.getElementById('stage');
+-        if (stageElem) stageElem.className = initialOrient;
++        applyOrientation(boot.orientation);
+     }
+ 
+     if (!boot.known) {
+@@ -1185,10 +1385,15 @@
+         return;
+     }
+ 
+-    function sendOfflineSignal() {
+-        if (preview || !boot.offlineUrl || !token) return;
+-        // Beacon cannot attach the screen Authorization header.
+-        if (typeof fetch === 'function') {
++    var offlineSent = false;
++    function sendOfflineSignal(done) {
++        if (preview || !boot.offlineUrl || !token || offlineSent) {
++            if (done) done();
++            return;
++        }
++        offlineSent = true;
++        var body = { screen_code: boot.screenCode };
++        if (!done && typeof fetch === 'function' && typeof Request === 'function' && 'keepalive' in Request.prototype) {
+             fetch(boot.offlineUrl, {
+                 method: 'POST', keepalive: true,
+                 headers: {
+@@ -1196,13 +1401,33 @@
+                     'Authorization': 'Bearer ' + token,
+                     'X-Player-Source': boot.playerSource || 'web'
+                 },
+-                body: JSON.stringify({ screen_code: boot.screenCode })
++                body: JSON.stringify(body)
+             }).catch(function () {});
++        } else {
++            request('POST', boot.offlineUrl, body, done || function () {});
+         }
+     }
+ 
+-    window.addEventListener('beforeunload', sendOfflineSignal);
+-    window.addEventListener('pagehide', sendOfflineSignal);
++    boot.beforeClose = sendOfflineSignal;
++    boot.updateVideoSize = fitStageVideo;
++    stageVideo.addEventListener('loadeddata', queueVideoFrame);
++    stageVideo.addEventListener('playing', function () {
++        if (stageVideo.style.display !== 'block' || stageVideo.readyState < 2) return;
++        if (drawFullFrame) queueVideoFrame();
++        else releasePicture(stage);
++    });
++    stageImage.addEventListener('load', function () {
++        if (stageImage.style.display === 'block' && stageImage.complete && stageImage.naturalWidth) releasePicture(stage);
++    });
++    stageVideo.addEventListener('seeked', queueVideoFrame);
++    stageVideo.addEventListener('pause', clearVideoFrame);
++    stageVideo.addEventListener('emptied', clearVideoFrame);
++    stageVideo.addEventListener('error', clearVideoFrame);
++    window.addEventListener('pagehide', function () { sendOfflineSignal(); });
++    window.addEventListener('resize', function () {
++        if (stage.className === 'portrait') readPanelRotation();
++        fitStageVideo();
++    });
+ 
+     if (token) {
+         start();
+diff --git a/app/shared/tv.css b/app/shared/tv.css
+index 014bdda..c48043c 100644
+--- a/app/shared/tv.css
++++ b/app/shared/tv.css
+@@ -16,7 +16,10 @@ body.preview #message {
+ /* Landscape Mode (Default full monitor width/height) */
+ #stage {
+     position: fixed;
+-    inset: 0;
++    top: 0;
++    right: 0;
++    bottom: 0;
++    left: 0;
+     width: 100%;
+     height: 100%;
+     background: #000;
+@@ -24,7 +27,6 @@ body.preview #message {
+ }
+ body.landscape #stage {
+     position: fixed;
+-    inset: 0;
+     width: 100%;
+     height: 100%;
+     margin: 0;
+@@ -32,7 +34,8 @@ body.landscape #stage {
+ }
+ #slide, #clip {
+     position: absolute;
+-    inset: 0;
++    top: 0;
++    left: 0;
+     width: 100%;
+     height: 100%;
+     object-fit: contain;
+@@ -41,7 +44,10 @@ body.landscape #stage {
+ }
+ #layout-board {
+     position: absolute;
+-    inset: 0;
++    top: 0;
++    right: 0;
++    bottom: 0;
++    left: 0;
+     background: #000;
+     display: none;
+ }
+@@ -56,39 +62,31 @@ body.landscape #stage {
+ .layout-zone img,
+ .layout-zone video {
+     position: absolute;
+-    inset: 0;
++    top: 0;
++    left: 0;
+     width: 100%;
+     height: 100%;
+     background: #000;
+ }
+ 
+-/* Portrait Mode (9:16 Vertical Screen)
+-   - On a horizontal test display (width > height), centers an authentic 9:16 vertical pillar.
+-   - On a native portrait device (height >= width), fills 100% of viewport.
+-*/
+-body.portrait {
+-    display: flex;
+-    align-items: center;
+-    justify-content: center;
+-    background: #050505;
+-}
++/* Portrait signage uses the whole panel. Native portrait windows are already upright. */
+ body.portrait #stage {
+-    position: fixed;
+-    inset: 0;
+-    margin: auto;
+-    width: 56.25vh; /* 9 / 16 * 100vh */
+-    height: 100vh;
+-    max-width: 100vw;
+-    background: #000;
+-    overflow: hidden;
+-    box-shadow: 0 0 60px rgba(0, 0, 0, 0.95);
++    width: 100%;
++    height: 100%;
++    margin: 0;
+ }
+-@media (max-aspect-ratio: 9/16) {
++@media (orientation: landscape) {
++    /* Some SI windows keep landscape coordinates on a vertically mounted panel. */
+     body.portrait #stage {
+-        width: 100vw;
+-        height: 100vh;
+-        max-width: 100vw;
+-        max-height: 100vh;
++        width: 100vh;
++        height: 100vw;
++        right: auto;
++        bottom: auto;
++        transform-origin: 0 0;
++        transform: translateX(100vw) rotate(90deg);
++    }
++    body.portrait #stage[data-panel-rotation="270"] {
++        transform: translateY(100vh) rotate(-90deg);
+     }
+ }
+ body.portrait #slide,
+@@ -97,7 +95,10 @@ body.portrait #clip {
+ }
+ #message, #pair {
+     position: fixed;
+-    inset: 0;
++    top: 0;
++    right: 0;
++    bottom: 0;
++    left: 0;
+     display: flex;
+     align-items: center;
+     justify-content: center;
+@@ -117,7 +118,8 @@ body.portrait #clip {
+     text-transform: uppercase;
+     padding: 12px 16px;
+     margin: 12px 0;
+-    width: min(420px, 90vw);
++    width: 420px;
++    max-width: 90vw;
+ }
+ #pair button {
+     font-size: 20px;
+diff --git a/app/index.html b/app/index.html
+--- a/app/index.html
++++ b/app/index.html
+@@ -12,6 +12,7 @@
+   <main id="stage" class="landscape" tabindex="-1" aria-label="Signage playback">
+     <img id="slide" alt="">
+     <video id="clip" playsinline muted preload="auto"></video>
++    <canvas id="full-video-frame" aria-hidden="true" style="position:absolute;pointer-events:none" hidden></canvas>
+     <div id="layout-board" hidden></div>
+     <div id="message" role="status" hidden></div>
+   </main>
+@@ -44,8 +45,11 @@
+       <h1 id="settings-title">Player settings</h1>
+       <p id="screen-name"></p>
+       <p id="screen-code" class="server"></p>
++      <p class="server">App version {{APP_VERSION}}</p>
++      <p class="server" id="offline-media-status" hidden></p>
+       <div id="settings-actions" class="actions">
+         <button type="button" id="resume">Resume playback</button>
++        <button type="button" id="video-crop-correction" aria-label="Full-frame rendering" aria-pressed="true">Full-frame rendering</button>
+         <button type="button" id="open-unpair">Unpair TV</button>
+         <button type="button" id="exit-player">Exit app</button>
+       </div>
+@@ -57,6 +61,7 @@
+     </div>
+   </section>
+ 
++  <script src="offline-media.js"></script>
+   <script src="shared/studio-stage.js"></script>
+   <script src="app.js"></script>
+ </body>
