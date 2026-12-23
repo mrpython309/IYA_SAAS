@@ -33,6 +33,9 @@
     var liveSample = null;
     var liveSampleAt = 0;
     var livePending = false;
+    var contentPending = false;
+    var forceContentPending = false;
+    var heartbeatPending = false;
     if (stage) stage.style.visibility = 'visible';
 
     function trackState(media, itemIndex, startedAt) {
@@ -68,8 +71,10 @@
 
     function seekLive(media, track) {
         if (!media || media.tagName !== 'VIDEO') return;
+        var sample = liveSample;
         function seek() {
-            var target = track.position + (track.paused ? 0 : (liveSample.age_seconds || 0) + (Date.now() - liveSampleAt) / 1000);
+            if (!sample || liveSample !== sample || sample.version !== version) return;
+            var target = track.position + (track.paused ? 0 : (sample.age_seconds || 0) + (Date.now() - liveSampleAt) / 1000);
             if (isFinite(media.duration) && media.duration > 0) target = Math.min(target, media.duration - 0.05);
             if (Math.abs((media.currentTime || 0) - target) > 0.75) {
                 try { media.currentTime = Math.max(0, target); } catch (error) {}
@@ -84,12 +89,14 @@
     function followLive() {
         if (!preview || !boot.liveStateUrl) return;
         var hasLive = liveSample && liveSample.version === version && liveSample.status === 'playing';
-        if (stage) stage.style.visibility = 'visible';
+        if (stage) stage.style.visibility = hasLive ? 'visible' : 'hidden';
         if (!hasLive) {
-            if (!playing && items.length) {
-                playing = true;
-                playCurrent();
+            clearSlideTimer();
+            stageVideo.pause();
+            if (layoutBoard) {
+                Array.prototype.forEach.call(layoutBoard.querySelectorAll('video'), function (video) { video.pause(); });
             }
+            playing = false;
             return;
         }
         if (layoutBoard && !layoutBoard.hidden) {
@@ -234,6 +241,22 @@
 
     var cacheQueue = [];
     var cacheInProgress = false;
+    var cacheTimer = null;
+
+    function scheduleCache(delay) {
+        clearTimeout(cacheTimer);
+        if (!cacheQueue.length || standby) return;
+        cacheTimer = setTimeout(function () {
+            cacheTimer = null;
+            processCacheQueue();
+        }, delay);
+    }
+
+    function stopCacheQueue() {
+        clearTimeout(cacheTimer);
+        cacheTimer = null;
+        cacheQueue = [];
+    }
 
     function processCacheQueue() {
         if (cacheInProgress || !cacheQueue.length) return;
@@ -249,7 +272,7 @@
                     blobUrlMap[nextItem.url] = URL.createObjectURL(existingBlob);
                 }
                 cacheInProgress = false;
-                setTimeout(processCacheQueue, 500);
+                scheduleCache(500);
                 return;
             }
             downloadMediaBlob(nextItem.url, nextItem.type, function (downloadedBlob) {
@@ -260,7 +283,7 @@
                     }
                 }
                 cacheInProgress = false;
-                setTimeout(processCacheQueue, 500);
+                scheduleCache(500);
             });
         });
     }
@@ -273,7 +296,7 @@
                 cacheQueue.push(it);
             }
         });
-        setTimeout(processCacheQueue, 1500);
+        scheduleCache(1500);
     }
 
     function pruneUnusedMedia(activeUrls) {
@@ -613,6 +636,7 @@
     function enterStandby(payload) {
         standby = true;
         playing = false;
+        stopCacheQueue();
         clearSlideTimer();
         clearStopTimer();
         clearLayoutBoard();
@@ -641,6 +665,9 @@
 
     function applyPayload(payload, restart) {
         if (!payload || payload.playback === 'disabled') {
+            if (payload && payload.version) version = payload.version;
+            playlistId = null;
+            items = [];
             standby = false;
             clearSlideTimer();
             clearLayoutBoard();
@@ -665,6 +692,9 @@
             clearSlideTimer();
             clearStopTimer();
             clearCache();
+            version = payload.version || version;
+            playlistId = null;
+            items = [];
             showMessage('No content assigned.');
             playing = false;
             return;
@@ -710,13 +740,8 @@
         if (restart || !samePlaylist || itemsChanged || index >= items.length) {
             index = 0;
             if (preview && boot.liveStateUrl) {
-                if (liveSample && liveSample.version === version && liveSample.status === 'playing') {
-                    playing = false;
-                    followLive();
-                } else {
-                    playing = true;
-                    playCurrent();
-                }
+                playing = false;
+                followLive();
                 liveTick();
             } else {
                 playCurrent();
@@ -972,8 +997,10 @@
     }
 
     function clearCache() {
+        stopCacheQueue();
         try {
             window.localStorage.removeItem(cacheKey);
+            window.localStorage.removeItem(cacheKey + '.savedAt');
         } catch (error) {}
     }
 
@@ -1024,8 +1051,19 @@
         if (!boot.contentUrl || !token) {
             return;
         }
+        if (contentPending) {
+            if (force) forceContentPending = true;
+            return;
+        }
+
+        contentPending = true;
         var url = boot.contentUrl + '?version=' + encodeURIComponent(force ? '' : (version || ''));
         request('GET', url, null, function (status, payload) {
+            contentPending = false;
+            if (forceContentPending) {
+                forceContentPending = false;
+                setTimeout(function () { checkContent(true); }, 0);
+            }
             if (status === 401 || (boot.onPairingRequired && (status === 403 || status === 404))) {
                 token = '';
                 writeStorage(tokenKey, '');
@@ -1083,16 +1121,17 @@
     }
 
     function heartbeat() {
-        if (preview || !boot.heartbeatUrl || !token) {
+        if (preview || !boot.heartbeatUrl || !token || heartbeatPending) {
             return;
         }
         var item = items[index] || {};
+        heartbeatPending = true;
         request('POST', boot.heartbeatUrl, {
             screen_code: boot.screenCode,
             status: standby ? 'standby' : (playing ? 'playing' : 'idle'),
             current_playlist: standby ? null : playlistId,
             current_media: standby ? null : (item.media_id || null)
-        }, function () {});
+        }, function () { heartbeatPending = false; });
     }
 
     function restoreCache() {

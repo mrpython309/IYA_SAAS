@@ -233,7 +233,7 @@ diff --git a/app/shared/studio-stage.js b/app/shared/studio-stage.js
              el.style.transform = imageAdjustTransform(imageAdj, stageAspectNumber(studio.aspectRatio), fit);
              el.style.filter = mediaFilterCss(videoAdj.brightness !== undefined ? videoAdj : imageAdj, blurScale);
 diff --git a/app/shared/tv-player.js b/app/shared/tv-player.js
-index a263d3d..e2fdd5b 100644
+index 5cdf1b3..b58ed15 100644
 --- a/app/shared/tv-player.js
 +++ b/app/shared/tv-player.js
 @@ -1,5 +1,6 @@
@@ -243,7 +243,7 @@ index a263d3d..e2fdd5b 100644
      var stage = document.getElementById('stage');
      var stageImage = document.getElementById('slide');
      var stageVideo = document.getElementById('clip');
-@@ -75,10 +76,25 @@
+@@ -80,10 +81,25 @@
                  try { media.currentTime = Math.max(0, target); } catch (error) {}
              }
              if (track.paused) media.pause();
@@ -271,7 +271,7 @@ index a263d3d..e2fdd5b 100644
      }
  
      function followLive() {
-@@ -134,12 +150,13 @@
+@@ -141,12 +157,13 @@
              callback(mediaDb);
              return;
          }
@@ -290,47 +290,7 @@ index a263d3d..e2fdd5b 100644
              req.onupgradeneeded = function (e) {
                  var db = e.target.result;
                  if (!db.objectStoreNames.contains('media_blobs')) {
-@@ -234,6 +251,22 @@
- 
-     var cacheQueue = [];
-     var cacheInProgress = false;
-+    var cacheTimer = null;
-+
-+    function scheduleCache(delay) {
-+        clearTimeout(cacheTimer);
-+        if (!cacheQueue.length || standby) return;
-+        cacheTimer = setTimeout(function () {
-+            cacheTimer = null;
-+            processCacheQueue();
-+        }, delay);
-+    }
-+
-+    function stopCacheQueue() {
-+        clearTimeout(cacheTimer);
-+        cacheTimer = null;
-+        cacheQueue = [];
-+    }
- 
-     function processCacheQueue() {
-         if (cacheInProgress || !cacheQueue.length) return;
-@@ -249,7 +282,7 @@
-                     blobUrlMap[nextItem.url] = URL.createObjectURL(existingBlob);
-                 }
-                 cacheInProgress = false;
--                setTimeout(processCacheQueue, 500);
-+                scheduleCache(500);
-                 return;
-             }
-             downloadMediaBlob(nextItem.url, nextItem.type, function (downloadedBlob) {
-@@ -260,20 +293,21 @@
-                     }
-                 }
-                 cacheInProgress = false;
--                setTimeout(processCacheQueue, 500);
-+                scheduleCache(500);
-             });
-         });
-     }
+@@ -290,9 +307,10 @@
  
      function cachePlaylistMedia(itemList) {
          if (preview || !itemList || !itemList.length) return;
@@ -342,12 +302,7 @@ index a263d3d..e2fdd5b 100644
                  cacheQueue.push(it);
              }
          });
--        setTimeout(processCacheQueue, 1500);
-+        scheduleCache(1500);
-     }
- 
-     function pruneUnusedMedia(activeUrls) {
-@@ -355,6 +389,8 @@
+@@ -378,6 +396,8 @@
      }
  
      function showPair(text) {
@@ -356,7 +311,7 @@ index a263d3d..e2fdd5b 100644
          clearSlideTimer();
          clearStopTimer();
          clearLayoutBoard();
-@@ -372,6 +408,7 @@
+@@ -395,6 +415,7 @@
      }
  
      function showMessage(text) {
@@ -364,7 +319,7 @@ index a263d3d..e2fdd5b 100644
          stageImage.style.display = 'none';
          stageVideo.pause();
          stageVideo.removeAttribute('src');
-@@ -397,7 +434,7 @@
+@@ -420,7 +441,7 @@
          if (!layoutBoard) {
              return;
          }
@@ -373,7 +328,7 @@ index a263d3d..e2fdd5b 100644
              try {
                  video.pause();
                  video.removeAttribute('src');
-@@ -408,14 +445,40 @@
+@@ -431,14 +452,40 @@
          layoutBoard.hidden = true;
      }
  
@@ -418,7 +373,7 @@ index a263d3d..e2fdd5b 100644
      }
  
      function zoneObjectPosition(align) {
-@@ -426,13 +489,56 @@
+@@ -449,13 +496,56 @@
          return 'center center';
      }
  
@@ -476,7 +431,7 @@ index a263d3d..e2fdd5b 100644
          var mediaEl;
          if (item.type === 'video') {
              mediaEl = document.createElement('video');
-@@ -443,6 +549,7 @@
+@@ -466,6 +556,7 @@
              mediaEl.volume = (volume >= 0 && volume <= 1) ? volume : 1.0;
              mediaEl.setAttribute('playsinline', '');
              mediaEl.onerror = function () {
@@ -484,7 +439,7 @@ index a263d3d..e2fdd5b 100644
                  if (mediaEl.getAttribute('src') !== blobUrlMap[item.url]) {
                      getMediaBlob(item.url, function (blob) {
                          if (blob) {
-@@ -450,7 +557,7 @@
+@@ -473,7 +564,7 @@
                              blobUrlMap[item.url] = bUrl;
                              mediaEl.src = bUrl;
                              try { mediaEl.load(); } catch (e) {}
@@ -493,7 +448,7 @@ index a263d3d..e2fdd5b 100644
                          }
                      });
                  }
-@@ -460,6 +567,7 @@
+@@ -483,6 +574,7 @@
              mediaEl.src = targetUrl;
              mediaEl.alt = item.name || '';
              mediaEl.onerror = function () {
@@ -501,7 +456,7 @@ index a263d3d..e2fdd5b 100644
                  if (mediaEl.getAttribute('src') !== blobUrlMap[item.url]) {
                      getMediaBlob(item.url, function (blob) {
                          if (blob) {
-@@ -481,10 +589,16 @@
+@@ -504,10 +596,16 @@
              AnporStudio.apply(zoneEl, mediaEl, studio, { fitFallback: fit });
          }
  
@@ -519,7 +474,7 @@ index a263d3d..e2fdd5b 100644
              playLayoutZone(zoneEl, zoneItems, fit, align, zoneIndex + 1, unmuted);
          }
  
-@@ -515,14 +629,11 @@
+@@ -538,14 +636,11 @@
                  var limit = item.duration_seconds ? (item.duration_seconds + 2) * 1000 : 20 * 60 * 1000;
                  layoutTimers.push(setTimeout(advance, limit));
              }
@@ -539,7 +494,7 @@ index a263d3d..e2fdd5b 100644
          } else if (!single) {
              var seconds = item.duration_seconds || boot.defaultImageDuration || 10;
              layoutTimers.push(setTimeout(advance, seconds * 1000));
-@@ -556,6 +667,7 @@
+@@ -579,6 +674,7 @@
      }
  
      function applyLayout(payload) {
@@ -547,7 +502,7 @@ index a263d3d..e2fdd5b 100644
          if (!layoutBoard) {
              showMessage('No content assigned.');
              playing = false;
-@@ -580,7 +692,7 @@
+@@ -603,7 +699,7 @@
              volume = 1.0;
          }
          var orient = (payload.layout && payload.layout.orientation) || (payload.screen && payload.screen.orientation);
@@ -556,15 +511,7 @@ index a263d3d..e2fdd5b 100644
          var versionChanged = version !== '' && payload.version && payload.version !== version;
          version = payload.version || version;
          writeStorage(cacheKey, JSON.stringify(payload));
-@@ -613,6 +725,7 @@
-     function enterStandby(payload) {
-         standby = true;
-         playing = false;
-+        stopCacheQueue();
-         clearSlideTimer();
-         clearStopTimer();
-         clearLayoutBoard();
-@@ -692,11 +805,7 @@
+@@ -722,11 +818,7 @@
  
          // Dynamically apply orientation (landscape or portrait)
          if (payload.screen && payload.screen.orientation) {
@@ -577,7 +524,7 @@ index a263d3d..e2fdd5b 100644
          }
  
          writeStorage(cacheKey, JSON.stringify(payload));
-@@ -745,6 +854,93 @@
+@@ -770,6 +862,93 @@
          }).join('|');
      }
  
@@ -671,7 +618,7 @@ index a263d3d..e2fdd5b 100644
      function playCurrent() {
          if (standby || !playing) return;
          if (!items.length) {
-@@ -755,6 +951,11 @@
+@@ -780,6 +959,11 @@
          stageVideo.onended = null;
          stageVideo.ontimeupdate = null;
          var item = items[index];
@@ -683,7 +630,7 @@ index a263d3d..e2fdd5b 100644
          itemStartedAt = Date.now();
          try {
              if (window.parent && window.parent !== window && item && item.name) {
-@@ -817,7 +1018,8 @@
+@@ -842,7 +1026,8 @@
              playCurrent();
          }
  
@@ -693,7 +640,7 @@ index a263d3d..e2fdd5b 100644
  
          if (item.type === 'video') {
              stageImage.style.display = 'none';
-@@ -830,40 +1032,44 @@
+@@ -855,40 +1040,44 @@
              // Never loop a play_once item even if single
              stageVideo.loop = !trim && (items.length === 1 && !item.duration_seconds && !item.play_once);
  
@@ -763,7 +710,7 @@ index a263d3d..e2fdd5b 100644
                  if (trim) {
                      try { stageVideo.currentTime = trim.start; } catch (error) {}
                  }
-@@ -881,7 +1087,7 @@
+@@ -906,7 +1095,7 @@
                      if (stageVideo.currentTime >= trim.end - 0.05) {
                          if (loopInsideTrim) {
                              try { stageVideo.currentTime = trim.start; } catch (error) {}
@@ -772,7 +719,7 @@ index a263d3d..e2fdd5b 100644
                          } else {
                              goNext();
                          }
-@@ -905,19 +1111,20 @@
+@@ -930,19 +1119,20 @@
              if (window.AnporStudio) {
                  AnporStudio.apply(stage, stageVideo, studio, { fitFallback: 'contain' });
              }
@@ -804,7 +751,7 @@ index a263d3d..e2fdd5b 100644
  
              if (!stageVideo.loop && !loopInsideTrim) {
                  stageVideo.onended = goNext;
-@@ -934,6 +1141,7 @@
+@@ -959,6 +1149,7 @@
              stageImage.style.display = 'block';
              stageImage.src = targetUrl;
              stageImage.onerror = function () {
@@ -812,7 +759,7 @@ index a263d3d..e2fdd5b 100644
                  if (stageImage.getAttribute('src') !== blobUrlMap[item.url]) {
                      getMediaBlob(item.url, function (blob) {
                          if (blob) {
-@@ -960,7 +1168,7 @@
+@@ -985,7 +1176,7 @@
          if (item) {
              if (item.type !== 'video') {
                  var image = new Image();
@@ -821,16 +768,15 @@ index a263d3d..e2fdd5b 100644
              } else if (!blobUrlMap[item.url]) {
                  getMediaBlob(item.url, function (blob) {
                      if (blob && !blobUrlMap[item.url]) {
-@@ -972,6 +1180,8 @@
+@@ -997,6 +1188,7 @@
      }
  
      function clearCache() {
 +        if (nativeCache) nativeCache.sync([]);
-+        stopCacheQueue();
+         stopCacheQueue();
          try {
              window.localStorage.removeItem(cacheKey);
-         } catch (error) {}
-@@ -1066,13 +1276,7 @@
+@@ -1104,13 +1296,7 @@
                      }
                      var screenOrient = (payload.screen && payload.screen.orientation) || payload.orientation;
                      if (screenOrient) {
@@ -845,7 +791,7 @@ index a263d3d..e2fdd5b 100644
                      }
                      if ((payload.playback === 'empty' || payload.playback === 'disabled') && playing) {
                          applyPayload(payload, false);
-@@ -1173,11 +1377,7 @@
+@@ -1212,11 +1398,7 @@
      }
  
      if (boot.orientation) {
@@ -858,7 +804,7 @@ index a263d3d..e2fdd5b 100644
      }
  
      if (!boot.known) {
-@@ -1185,10 +1385,15 @@
+@@ -1224,10 +1406,15 @@
          return;
      }
  
@@ -878,7 +824,7 @@ index a263d3d..e2fdd5b 100644
              fetch(boot.offlineUrl, {
                  method: 'POST', keepalive: true,
                  headers: {
-@@ -1196,13 +1401,33 @@
+@@ -1235,13 +1422,33 @@
                      'Authorization': 'Bearer ' + token,
                      'X-Player-Source': boot.playerSource || 'web'
                  },
